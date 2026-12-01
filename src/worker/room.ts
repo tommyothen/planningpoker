@@ -103,6 +103,8 @@ export class PokerRoom extends DurableObject<Env> {
         return this.#leave(ws, seat);
       case "host":
         return this.#host(ws, seat, msg);
+      case "seat":
+        return this.#moveSeat(ws, seat, msg);
       case "story-body":
         if (this.#isHost(seat.id)) send(ws, { type: "story-body", id: msg.id, body: this.ctx.storage.kv.get<string>(`body:${msg.id}`) ?? null });
         return;
@@ -295,6 +297,28 @@ export class PokerRoom extends DurableObject<Env> {
     if (!hosts) return;
     this.ctx.storage.kv.put("hosts", hosts);
     this.#settleHosts();
+    this.#broadcast();
+  }
+
+  /**
+   * Moves someone between the table and watching, in every tab they have open. Watching before the
+   * reveal takes their vote back, as it does when they switch themselves.
+   */
+  #moveSeat(ws: WebSocket, seat: Seat, msg: Extract<ValidClientMessage, { type: "seat" }>): void {
+    if (msg.id !== seat.id && !this.#isHost(seat.id)) {
+      send(ws, { type: "error", message: "Only hosts can move other people." });
+      return;
+    }
+    const theirs = this.#joined().filter((j) => j.seat.id === msg.id && j.seat.spectator !== msg.spectator);
+    for (const { ws: socket, seat: before } of theirs) {
+      const moved = { ...before, spectator: msg.spectator };
+      socket.serializeAttachment(moved);
+      this.#seats.set(socket, moved);
+    }
+    const [first] = theirs;
+    if (!first) return;
+    const round = syncSeat(this.#round(), { ...first.seat, spectator: msg.spectator });
+    if (round) this.#saveRound(round);
     this.#broadcast();
   }
 

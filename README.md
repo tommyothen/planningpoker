@@ -39,7 +39,7 @@ Without keys the app is guest-only. For accounts locally, copy `.env.example` to
 
 Rooms: any lowercase slug is a room (`/team-rocket`). Rooms are never deleted, so their links and history keep working; a day after the last person leaves, only an unfinished round is cleared. Keeping a room (signed in) lists it on your home page and makes you its host for good.
 
-Hosts: whoever opens a room hosts it, and hosts can make others hosts. Hosts set the topic, manage the story list, reveal, re-vote, change the deck and move on to the next story; everyone votes and throws things. If a host leaves on purpose (Leave room) and no other host is there, hosting passes straight to whoever has been there longest. If they just close the tab, it waits two minutes in case they come back.
+Hosts: whoever opens a room hosts it, and hosts can make others hosts. Hosts set the topic, manage the story list, reveal, re-vote, change the deck and move on to the next story; everyone votes and throws things, and can move between the table and watching (hosts can move anyone). If a host leaves on purpose (Leave room) and no other host is there, hosting passes straight to whoever has been there longest. If they just close the tab, it waits two minutes in case they come back.
 
 ## First deploy
 

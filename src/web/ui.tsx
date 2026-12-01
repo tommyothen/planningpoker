@@ -223,7 +223,8 @@ export function usePopover<T extends HTMLElement>() {
   return { open, setOpen, ref };
 }
 
-export const popover = "absolute top-full z-20 mt-2 rounded-xl border border-line bg-paper p-1.5 shadow-[0_12px_32px_rgb(29_27_24/0.14)]";
+/** A menu's box. Sets its own text colour, since menus open over the table too, where text is white. */
+export const popover = "absolute top-full z-20 mt-2 rounded-xl border border-line bg-paper p-1.5 text-left text-ink shadow-[0_12px_32px_rgb(29_27_24/0.14)]";
 
 /** Arrow keys, Home and End move between a menu's items. */
 export function moveMenuFocus(event: ReactKeyboardEvent<HTMLElement>): void {

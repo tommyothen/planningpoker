@@ -290,25 +290,33 @@ function Slot({ player, revealed, order, highlight, tag, lift = false, mine, siz
   return <div role="img" aria-label={label} data-seat={player.id}>{body}</div>;
 }
 
-/** "Eli watching", "Eli and Sam watching" or "3 watching": the same words on a desktop and a phone. */
-function watchingLabel(room: RoomView): string | null {
-  const watching = room.players.filter((p) => p.spectator);
-  if (watching.length === 0) return null;
-  return watching.length <= 2 ? `${watching.map((p) => p.name.split(" ")[0]).join(" and ")} watching` : `${watching.length} watching`;
+/** Someone watching, as a small chip you can press like a seat: their avatar and first name. */
+function Watcher({ player, room, above }: { player: PlayerView; room: RoomView; above: boolean }) {
+  const you = player.id === room.you;
+  return (
+    <SeatMenu player={player} room={room} above={above}>
+      <span data-seat={player.id} title={player.name} className="flex max-w-24 items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-2 text-[13px] text-white transition-colors hover:bg-white/10">
+        <Avatar name={player.name} image={player.avatar} size={20} ring={you} />
+        <span className={cn("truncate", you && "font-semibold")}>{you ? "You" : player.name.split(" ")[0]}</span>
+        {player.host && <CrownIcon size={11} />}
+      </span>
+    </SeatMenu>
+  );
 }
 
-/** Who's watching rather than playing, beside the desktop table, with every name on hover. */
+/** Who's watching rather than playing, at the far end of the desktop table. Past five, the rest are counted. */
 function Watchers({ room }: { room: RoomView }) {
-  const label = watchingLabel(room);
-  if (!label) return null;
-  const names = room.players.filter((p) => p.spectator).map((p) => p.name).join(", ");
+  const watching = room.players.filter((p) => p.spectator);
+  if (watching.length === 0) return null;
+  const shown = watching.length > 5 ? watching.slice(0, 4) : watching;
+  const rest = watching.slice(shown.length);
   return (
-    <span
-      title={`Watching: ${names}`} aria-label={`Watching: ${names}`}
-      className="absolute right-5 top-1/2 flex max-w-20 -translate-y-1/2 flex-col items-center gap-1 text-center text-[13px] leading-4 text-white/90"
-    >
-      <EyeIcon />{label}
-    </span>
+    // Above the seat rows, so a watcher's menu opens over them rather than under.
+    <div role="group" aria-label="Watching" className="absolute right-4 top-1/2 z-20 flex w-24 -translate-y-1/2 flex-col items-center gap-1 text-white">
+      <span className="flex items-center gap-1 text-[13px] text-white/90"><EyeIcon />Watching</span>
+      {shown.map((p) => <Watcher key={p.id} player={p} room={room} above={false} />)}
+      {rest.length > 0 && <span title={rest.map((p) => p.name).join(", ")} className="text-[13px] text-white/80">+{rest.length} more</span>}
+    </div>
   );
 }
 
@@ -481,7 +489,7 @@ export function CompactTable({ room }: { room: RoomView }) {
   const crowded = seated.length > 8;
   const perRow = Math.ceil(seated.length / Math.ceil(seated.length / (crowded ? 6 : 4)));
   const seat = crowded ? 54 : 76;
-  const watching = watchingLabel(room);
+  const watching = room.players.filter((p) => p.spectator);
   return (
     <div className="felt relative rounded-[26px] px-5 py-5 text-white [--line:12px] [--rail:7px] md:hidden">
       <div aria-live="polite" className="relative text-balance">
@@ -511,10 +519,11 @@ export function CompactTable({ room }: { room: RoomView }) {
           </div>
         </div>
       )}
-      {watching && (
-        <p className="relative mt-3 flex items-center justify-center gap-1.5 text-[13px] text-white/90">
-          <EyeIcon />{watching}
-        </p>
+      {watching.length > 0 && (
+        <div role="group" aria-label="Watching" className="relative mt-3 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[13px] text-white/90">
+          <EyeIcon />
+          {watching.map((p) => <Watcher key={p.id} player={p} room={room} above />)}
+        </div>
       )}
     </div>
   );

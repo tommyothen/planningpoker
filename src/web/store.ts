@@ -45,6 +45,8 @@ let retryTimer: ReturnType<typeof setTimeout> | undefined;
 let heartbeat: ReturnType<typeof setInterval> | undefined;
 let lastHeard = 0;
 let tokenSource: () => Promise<string | null> = async () => null;
+/** Where you asked to be (watching or not) until the room confirms it, so an older update can't flip it back. */
+let seatPending: boolean | null = null;
 
 export type Throw = Extract<ServerMessage, { type: "throw" }>;
 const throwListeners = new Set<(t: Throw) => void>();
@@ -106,9 +108,15 @@ function connect(): void {
     if (event.data === "pong") return;
     const msg: ServerMessage = JSON.parse(event.data);
     switch (msg.type) {
-      case "state":
-        useRoom.setState({ room: msg.room, status: "open", error: null });
+      case "state": {
+        // A host can move you between the table and watching; remember that for your next visit too.
+        const me = msg.room.players.find((p) => p.id === msg.room.you);
+        if (me && seatPending === me.spectator) seatPending = null;
+        const follow = me && seatPending === null && me.spectator !== useRoom.getState().spectator;
+        if (follow) saveSpectator(me.spectator);
+        useRoom.setState({ room: msg.room, status: "open", error: null, ...(follow && { spectator: me.spectator }) });
         break;
+      }
       case "story-body": {
         const { id, body } = msg;
         useRoom.setState((s) => ({ storyBodies: { ...s.storyBodies, [id]: body } }));
@@ -171,11 +179,18 @@ export function setName(name: string): void {
   void join();
 }
 
+/** Takes you to watching or back to the table, here and on your next visit. */
 export function setSpectator(spectator: boolean): void {
   saveSpectator(spectator);
   useRoom.setState({ spectator });
-  void join();
+  const you = useRoom.getState().room?.you;
+  if (!you) return void join();
+  seatPending = spectator;
+  send({ type: "seat", id: you, spectator });
 }
+
+/** Moves someone else between the table and watching. Hosts only. */
+export const moveSeat = (id: string, spectator: boolean) => send({ type: "seat", id, spectator });
 
 /** Plays a card, or takes it back when it's the one already played. */
 export function vote(card: string): void {

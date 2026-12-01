@@ -62,6 +62,8 @@ export const clientMessage = type.or(
   { type: "'story-move'", id: ref, before: ref.or("null") },
   { type: "'story-estimate'", id: ref, estimate: card.or("null") },
   { type: "'host'", id: ref, on: "boolean" },
+  /** Moves someone between the table and watching. Anyone can move themselves; hosts can move anyone. */
+  { type: "'seat'", id: ref, spectator: "boolean" },
   { type: "'throw'", to: ref, emoji: type.enumerated(...THROWS) },
   /** Leaving on purpose, so hosting passes on now rather than after the grace period. */
   { type: "'leave'" },
