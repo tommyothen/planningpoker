@@ -15,7 +15,7 @@ export interface Table {
 
 export type StoryAction = Extract<
   ValidClientMessage,
-  { type: "topic" | "next" | "stories-add" | "story-edit" | "story-remove" | "story-move" | "story-estimate" }
+  { type: "topic" | "next" | "stories-add" | "story-edit" | "story-remove" | "stories-clear" | "story-move" | "story-estimate" }
 >;
 
 /** What a revealed round says the estimate is, or null when the votes split or nobody estimated. */
@@ -62,9 +62,12 @@ export function applyStoryAction(table: Table, action: StoryAction, now: number,
     }
     case "story-remove": {
       if (!find(action.id)) return null;
-      // The topic stays on the table; it just isn't a story any more.
-      return { round: round.story === action.id ? { ...round, story: null } : round, stories: stories.filter((s) => s.id !== action.id) };
+      const rest = stories.filter((s) => s.id !== action.id);
+      // Removing the story on the table moves straight on to the next one, as if it had never been dealt.
+      return { round: round.story === action.id ? deal(round, rest) : round, stories: rest };
     }
+    case "stories-clear":
+      return stories.length === 0 ? null : { round: round.story ? deal(round, []) : round, stories: [] };
     case "story-move": {
       const story = find(action.id);
       if (!story || action.before === action.id) return null;
@@ -84,11 +87,13 @@ export function applyStoryAction(table: Table, action: StoryAction, now: number,
       // The story just estimated is done, with the table's answer as its estimate.
       const current = round.story ? find(round.story) : undefined;
       const done = current ? update(current.id, { estimate: estimateOf(round), doneAt: now }) : stories;
-      const upcoming = done.find((s) => s.doneAt === null);
-      return {
-        round: { ...round, revealed: false, votes: {}, number: round.number + 1, dealt: [], story: upcoming?.id ?? null, topic: upcoming?.title ?? "" },
-        stories: done,
-      };
+      return { round: deal(round, done), stories: done };
     }
   }
+}
+
+/** A fresh round on the next story still to do, or an empty topic when there isn't one. */
+function deal(round: Round, stories: Story[]): Round {
+  const upcoming = stories.find((s) => s.doneAt === null);
+  return { ...round, revealed: false, votes: {}, number: round.number + 1, dealt: [], story: upcoming?.id ?? null, topic: upcoming?.title ?? "" };
 }

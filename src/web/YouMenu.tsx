@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { useAccount } from "./account.ts";
 import { navigate } from "./router.ts";
 import { keepRoom, leave, setName, setSpectator, useRoom } from "./store.ts";
+import { setTheme, THEMES, useTheme } from "./theme.ts";
 import { Avatar, ChevronIcon, cn, field, menuItem, popover, TickIcon, usePopover } from "./ui.tsx";
 
 /** Your avatar, opening your name, the watching switch and account actions. */
@@ -25,14 +26,14 @@ export function YouMenu() {
       <button
         type="button" aria-label="Your settings" aria-expanded={open} onClick={() => setOpen(!open)}
         className={cn(
-          "flex h-9 items-center gap-1.5 rounded-lg border border-[#8f8678] bg-paper pl-1 pr-2.5 text-[13px] font-medium transition-colors hover:bg-sand pointer-coarse:h-11 max-sm:h-11 max-sm:gap-1 max-sm:px-1.5",
+          "flex h-9 items-center gap-1.5 rounded-lg border border-edge bg-paper pl-1 pr-2.5 text-[13px] font-medium transition-colors hover:bg-sand pointer-coarse:h-11 max-sm:h-11 max-sm:gap-1 max-sm:px-1.5",
           open && "bg-sand",
         )}
       >
         <Avatar name={shown || "?"} image={account.user?.imageUrl ?? null} size={26} />
         <span className="max-w-[11rem] truncate max-lg:hidden">{shown}</span>
         {/* Guests and accounts look alike otherwise, and only one of them keeps rooms. */}
-        {account.status === "signedOut" && <span className="rounded bg-sand px-1.5 py-0.5 text-xs font-medium text-[#4a4036] max-lg:hidden">Guest</span>}
+        {account.status === "signedOut" && <span className="rounded bg-sand px-1.5 py-0.5 text-xs font-medium text-mut max-lg:hidden">Guest</span>}
         <span className="max-sm:hidden"><ChevronIcon /></span>
       </button>
       {open && (
@@ -52,6 +53,7 @@ export function YouMenu() {
             <input type="checkbox" checked={spectator} onChange={(event) => setSpectator(event.target.checked)} className="checkbox" />
             Watch without voting
           </label>
+          <ThemePicker />
           {/* The header only has room for this on wide screens. */}
           {room && account.status !== "off" && account.status !== "loading" && (
             <div className="border-t border-line pt-1.5 lg:hidden">
@@ -89,6 +91,33 @@ export function YouMenu() {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Your theme, for you alone: it's kept in this browser and nobody else at the table sees it. */
+function ThemePicker() {
+  const theme = useTheme((s) => s.theme);
+  return (
+    <div className="border-t border-line px-2 pb-1 pt-2">
+      <p id="theme-label" className="mb-1.5 text-[13px] font-semibold">Theme</p>
+      <div role="radiogroup" aria-labelledby="theme-label" className="grid grid-cols-4 gap-1.5">
+        {THEMES.map((t) => (
+          <button
+            key={t.id} type="button" role="radio" aria-checked={theme === t.id} onClick={() => setTheme(t.id)}
+            className={cn(
+              "flex flex-col items-center gap-1 rounded-lg border p-1.5 text-xs font-medium transition-colors hover:bg-sand",
+              theme === t.id ? "border-accent bg-tint" : "border-transparent",
+            )}
+          >
+            {/* The page, the table and the card backs, side by side. */}
+            <span aria-hidden="true" className="flex h-7 w-full overflow-hidden rounded-md ring-1 ring-edge-soft">
+              {t.swatch.map((colour) => <span key={colour} style={{ background: colour }} className="flex-1" />)}
+            </span>
+            {t.name}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

@@ -56,9 +56,9 @@ export function Topic({ topic, revealed, canEdit }: { topic: string; revealed: b
     <label className="group mx-auto flex min-h-11 w-full max-w-[680px] justify-center">
       <span
         className={cn(
-          "flex max-w-full items-end gap-2 border-b pb-1.5 transition-colors group-hover:border-[#b0a696] group-focus-within:border-felt group-focus-within:outline-2 group-focus-within:outline-offset-4 group-focus-within:outline-felt",
+          "flex max-w-full items-end gap-2 border-b pb-1.5 transition-colors group-hover:border-edge group-focus-within:border-accent group-focus-within:outline-2 group-focus-within:outline-offset-4 group-focus-within:outline-accent",
           // Empty, a dashed line says "write here"; with a topic it's a faint rule that darkens on hover.
-          draft ? "border-[#8f8678]" : "border-dashed border-[#756b5e]",
+          draft ? "border-edge" : "border-dashed border-edge",
         )}
       >
         <textarea
@@ -78,10 +78,10 @@ export function Topic({ topic, revealed, canEdit }: { topic: string; revealed: b
             event.preventDefault();
             event.currentTarget.blur();
           }}
-          className="w-full min-w-0 max-w-full resize-none bg-transparent pt-1 text-center font-card text-[21px] font-semibold leading-tight tracking-tight outline-none [field-sizing:content] placeholder:font-medium placeholder:text-[#57514a] supports-[field-sizing:content]:w-auto md:text-[28px]"
+          className="w-full min-w-0 max-w-full resize-none bg-transparent pt-1 text-center font-card text-[21px] font-semibold leading-tight tracking-tight outline-none [field-sizing:content] placeholder:font-medium placeholder:text-mut supports-[field-sizing:content]:w-auto md:text-[28px]"
         />
         {/* Says "you can change this" without a label taking up a line. */}
-        <span className="mb-1 flex-none text-[#3d3934] transition-colors group-hover:text-ink"><PencilIcon /></span>
+        <span className="mb-1 flex-none text-mut transition-colors group-hover:text-ink"><PencilIcon /></span>
       </span>
     </label>
   );

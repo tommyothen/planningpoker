@@ -12,7 +12,7 @@ export function StoryText({ body, url, linkFirst = false }: {
   linkFirst?: boolean;
 }) {
   const link = url && (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="flex w-fit items-center gap-1.5 text-sm font-medium text-felt underline decoration-felt/50 underline-offset-[3px] hover:decoration-felt">
+    <a href={url} target="_blank" rel="noopener noreferrer" className="flex w-fit items-center gap-1.5 text-sm font-medium text-link underline decoration-link/50 underline-offset-[3px] hover:decoration-link">
       <ExternalIcon />Open in GitLab
     </a>
   );
@@ -43,7 +43,7 @@ export function FoldedStoryText({ body, url }: { body: string | null; url: strin
         <button
           type="button" aria-expanded={open} onClick={() => setOpen(!open)}
           className={cn(
-            "flex w-full items-end justify-center gap-1 pt-2 text-sm font-semibold text-felt",
+            "flex w-full items-end justify-center gap-1 pt-2 text-sm font-semibold text-link",
             !open && "absolute inset-x-0 bottom-0 h-16 rounded-b-xl bg-linear-to-t from-paper from-45% to-paper/0 pb-2.5",
           )}
         >
@@ -72,11 +72,11 @@ function Markdown({ source }: { source: string }) {
                 {block.items.map((item, j) => (
                   <li key={j} className="flex gap-2.5">
                     {item.checked === null ? (
-                      <span aria-hidden="true" className="mt-2.5 size-1.5 flex-none rounded-full bg-[#8f8678]" />
+                      <span aria-hidden="true" className="mt-2.5 size-1.5 flex-none rounded-full bg-edge" />
                     ) : (
                       <span
                         role="img" aria-label={item.checked ? "Done" : "Not done"}
-                        className={cn("mt-1 flex size-4 flex-none items-center justify-center rounded border-[1.5px]", item.checked ? "border-felt bg-felt text-white" : "border-[#8f8678] bg-paper")}
+                        className={cn("mt-1 flex size-4 flex-none items-center justify-center rounded border-[1.5px]", item.checked ? "border-accent bg-accent text-on-accent" : "border-edge bg-paper")}
                       >
                         {item.checked && <TickIcon size={11} />}
                       </span>
@@ -104,7 +104,7 @@ function Text({ parts }: { parts: Inline[] }) {
       case "code":
         return <code key={i} className="rounded bg-sand px-1 font-mono text-[13px]">{part.text}</code>;
       case "link":
-        return <a key={i} href={part.href} target="_blank" rel="noopener noreferrer" className="text-felt underline underline-offset-2">{part.text}</a>;
+        return <a key={i} href={part.href} target="_blank" rel="noopener noreferrer" className="text-link underline underline-offset-2">{part.text}</a>;
     }
   });
 }

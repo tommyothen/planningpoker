@@ -102,7 +102,7 @@ export function Home() {
 
           {account.status === "signedOut" && (
             <p className="text-sm text-balance text-mut">
-              <button type="button" className="-my-3 py-3 font-medium text-felt underline decoration-felt/75 underline-offset-2 hover:decoration-felt" onClick={account.signIn}>Sign in</button>{" "}
+              <button type="button" className="-my-3 py-3 font-medium text-link underline decoration-link/75 underline-offset-2 hover:decoration-link" onClick={account.signIn}>Sign in</button>{" "}
               to keep rooms and save decks.
             </p>
           )}
@@ -125,13 +125,13 @@ export function Home() {
                       <span aria-hidden="true" className="card-back h-[30px] w-[22px] flex-none rounded-[4px] border-2 shadow-[0_1px_2px_rgb(29_27_24/0.25)]" />
                       {/* Led by its latest topic, since a random code alone is hard to recognise; up to two lines of it. */}
                       <span className="flex min-w-0 flex-col gap-0.5">
-                        <span className={cn("line-clamp-2 font-medium group-hover:text-felt group-hover:underline group-hover:underline-offset-4", !room.topic && "text-mut")}>
+                        <span className={cn("line-clamp-2 font-medium group-hover:text-link group-hover:underline group-hover:underline-offset-4", !room.topic && "text-mut")}>
                           {room.topic || "No topics yet"}
                         </span>
                         <span className="text-[13px] text-mut"><span className="font-mono">{room.code}</span> · {keptWhen(room.createdAt)}</span>
                       </span>
                       {/* The same 44px column as a deck's edit button, so the two lists' actions line up. */}
-                      <span className="ml-auto flex w-11 flex-none justify-center text-mut transition-colors group-hover:text-felt"><ChevronRightIcon /></span>
+                      <span className="ml-auto flex w-11 flex-none justify-center text-mut transition-colors group-hover:text-link"><ChevronRightIcon /></span>
                     </Link>
                     <span aria-hidden="true" className="h-6 w-px flex-none bg-line" />
                     <RemoveButton
@@ -213,7 +213,7 @@ function HeroHand() {
                 "relative -mx-1 flex origin-bottom items-center justify-center rounded-lg bg-paper font-card font-bold text-ink shadow-[0_4px_10px_rgb(0_0_0/0.3)]",
                 "h-[72px] w-[51px] text-[24px] md:-mx-1.5 md:h-[112px] md:w-[80px] md:rounded-xl md:text-[38px]",
                 // Picked the way a card in your hand is: lifted, outlined and ticked in felt green. Gold stays for agreement.
-                picked && "z-10 -translate-y-3 border-2 border-felt bg-[#eef5f1] text-felt outline-2 outline-white md:-translate-y-5",
+                picked && "z-10 -translate-y-3 border-2 border-accent bg-tint text-link outline-2 outline-white md:-translate-y-5",
               )}
             >
               {/* Phones' real hands have no corner index, so neither does this one. */}

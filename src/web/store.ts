@@ -9,6 +9,8 @@ interface RoomState {
   code: string | null;
   status: Status;
   room: RoomView | null;
+  /** Descriptions fetched for editing, by story id. Null when a story has none. */
+  storyBodies: Record<string, string | null>;
   /** Who's at the table, sent on connect so the join screen can say. */
   lobby: { names: string[]; topic: string } | null;
   /** Last error from the server, shown until the next state arrives. */
@@ -21,6 +23,7 @@ export const useRoom = create<RoomState>(() => ({
   code: null,
   status: "idle",
   room: null,
+  storyBodies: {},
   lobby: null,
   error: null,
   name: savedName(),
@@ -67,7 +70,7 @@ export function getToken(): Promise<string | null> {
 export function enterRoom(code: string): void {
   if (useRoom.getState().code === code && socket) return;
   leaveRoom();
-  useRoom.setState({ code, status: "connecting", room: null, lobby: null, error: null });
+  useRoom.setState({ code, status: "connecting", room: null, storyBodies: {}, lobby: null, error: null });
   connect();
 }
 
@@ -78,7 +81,7 @@ export function leaveRoom(): void {
   socket = null;
   old?.close(1000);
   attempts = 0;
-  useRoom.setState({ code: null, status: "idle", room: null, lobby: null, error: null });
+  useRoom.setState({ code: null, status: "idle", room: null, storyBodies: {}, lobby: null, error: null });
 }
 
 function connect(): void {
@@ -106,6 +109,11 @@ function connect(): void {
       case "state":
         useRoom.setState({ room: msg.room, status: "open", error: null });
         break;
+      case "story-body": {
+        const { id, body } = msg;
+        useRoom.setState((s) => ({ storyBodies: { ...s.storyBodies, [id]: body } }));
+        break;
+      }
       case "throw":
         for (const listener of throwListeners) listener(msg);
         break;
@@ -189,8 +197,15 @@ export type NewStory = Extract<ClientMessage, { type: "stories-add" }>["stories"
 export function addStories(stories: NewStory[]): void {
   for (let i = 0; i < stories.length; i += STORY_LIMITS.paste) send({ type: "stories-add", stories: stories.slice(i, i + STORY_LIMITS.paste) });
 }
-export const editStory = (id: string, title: string) => send({ type: "story-edit", id, title });
+/** Renames a story, and with `body` sets its description too ("" removes it). */
+export function editStory(id: string, title: string, body?: string): void {
+  send({ type: "story-edit", id, title, body });
+  if (body !== undefined) useRoom.setState((s) => ({ storyBodies: { ...s.storyBodies, [id]: body || null } }));
+}
 export const removeStory = (id: string) => send({ type: "story-remove", id });
+export const clearStories = () => send({ type: "stories-clear" });
+/** Asks for a story's description so a host can edit it; it arrives in `storyBodies`. */
+export const requestBody = (id: string) => send({ type: "story-body", id });
 /** Puts a story just before another, or last when `before` is null. */
 export const moveStory = (id: string, before: string | null) => send({ type: "story-move", id, before });
 export const estimateStory = (id: string, estimate: string | null) => send({ type: "story-estimate", id, estimate });

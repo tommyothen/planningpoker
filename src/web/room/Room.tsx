@@ -101,9 +101,9 @@ export function Room({ code }: { code: string }) {
  */
 function KeepPrompt({ room }: { room: RoomView }) {
   const account = useAccount();
-  const link = "-my-3 inline-block py-3 font-medium text-felt underline decoration-felt/75 underline-offset-2 hover:decoration-felt";
+  const link = "-my-3 inline-block py-3 font-medium text-link underline decoration-link/75 underline-offset-2 hover:decoration-link";
   if (room.owner) {
-    return <p className="flex items-center justify-center gap-1 text-sm font-medium text-felt"><TickIcon />Kept by {room.owner.name}</p>;
+    return <p className="flex items-center justify-center gap-1 text-sm font-medium text-link"><TickIcon />Kept by {room.owner.name}</p>;
   }
   if (account.status === "signedIn" || room.signedIn) {
     return <p className="text-center text-sm text-mut"><button type="button" onClick={keepRoom} className={link}>Keep this room</button> on your home page</p>;

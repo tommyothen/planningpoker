@@ -102,7 +102,7 @@ function Day({ rounds }: { rounds: RecordRound[] }) {
   const points = rounds.reduce((sum, r) => sum + (numeric(r.estimate ?? "") ?? 0), 0);
   return (
     <section className="mt-8">
-      <div className="flex items-baseline gap-3 border-b border-[#cfc6b7] pb-2">
+      <div className="flex items-baseline gap-3 border-b border-edge-soft pb-2">
         <h2 className="font-card text-[19px] font-semibold">{dayName(first.at)}</h2>
         <span className="text-sm text-mut">
           {rounds.length} {rounds.length === 1 ? "round" : "rounds"}{points > 0 && ` · ${Math.round(points * 10) / 10} points`}
@@ -128,7 +128,7 @@ function Row({ round }: { round: RecordRound }) {
             aria-label={value ? `Estimate ${value}` : "No estimate"}
             className={cn(
               "row-span-2 flex h-[46px] w-[34px] items-center justify-center rounded-[4px] border bg-paper font-card text-[19px] font-bold md:row-span-1",
-              agreed ? "border-2 border-[#9a6f0e] bg-[#fffbeb]" : "border-[#948a7c]",
+              agreed ? "border-2 border-agree bg-agree-bg" : "border-edge",
             )}
           >
             {value ? <CardFace card={value} size={16} /> : <span className="font-sans text-base font-medium text-mut">–</span>}
@@ -137,7 +137,7 @@ function Row({ round }: { round: RecordRound }) {
             {key && <span className="block font-mono text-[13px] font-semibold text-mut">{key}</span>}
             <span className={cn("text-base font-medium", !round.topic && "text-mut")}>{rest || "Untitled round"}</span>
           </span>
-          <span className={cn("text-sm max-md:col-start-2", agreed ? "font-semibold text-[#7a5a12]" : "text-mut")}>
+          <span className={cn("text-sm max-md:col-start-2", agreed ? "font-semibold text-brass" : "text-mut")}>
             {split || "No votes"}
             <span className="text-mut md:hidden"> · {time.format(round.at)}</span>
           </span>

@@ -6,6 +6,7 @@ import { useSavedDecks } from "../decks.ts";
 import { keepRoom, setDeck, useRoom } from "../store.ts";
 import { button, CardFace, ChevronIcon, HistoryIcon, cn, LinkIcon, ListIcon, Logo, menuItem, moveMenuFocus, PlusIcon, popover, primaryButton, TickIcon, useCopyLink, usePopover } from "../ui.tsx";
 import { YouMenu } from "../YouMenu.tsx";
+import { amHost } from "./roles.ts";
 
 export function RoomHeader({ code, storiesOpen, onToggleStories }: { code: string; storiesOpen: boolean; onToggleStories: () => void }) {
   const room = useRoom((s) => s.room);
@@ -21,7 +22,7 @@ export function RoomHeader({ code, storiesOpen, onToggleStories }: { code: strin
       <span className="flex-1" />
       {room && <KeepRoom room={room} />}
       {room && <StoriesButton room={room} open={storiesOpen} onToggle={onToggleStories} />}
-      {room && <DeckMenu room={room} />}
+      {room && (amHost(room) ? <DeckMenu room={room} /> : <DeckName room={room} />)}
       {/* In a new tab, so you stay at the table. Phones reach it from the stories panel, to keep the header to one row. */}
       {room && (
         <a href={`/${code}/record`} target="_blank" rel="noopener" className={cn(button, "max-md:hidden")}>
@@ -57,7 +58,7 @@ function RoomCode({ code }: { code: string }) {
       </button>
       {/* Phones show just the icon, so say it worked where you'll see it. */}
       {copied && (
-        <span role="status" className="absolute left-0 top-full mt-1.5 whitespace-nowrap rounded-md bg-ink px-2.5 py-1 text-[13px] font-medium text-white md:hidden">
+        <span role="status" className="absolute left-0 top-full mt-1.5 whitespace-nowrap rounded-md bg-ink px-2.5 py-1 text-[13px] font-medium text-bg md:hidden">
           Link copied
         </span>
       )}
@@ -83,7 +84,7 @@ function KeepRoom({ room }: { room: RoomView }) {
   const account = useAccount();
   if (room.owner) {
     return (
-      <span title={`Kept by ${room.owner.name}`} className="hidden items-center gap-1 text-[13px] font-medium text-felt lg:inline-flex">
+      <span title={`Kept by ${room.owner.name}`} className="hidden items-center gap-1 text-[13px] font-medium text-link lg:inline-flex">
         <TickIcon />Kept by {room.owner.name.split(" ")[0]}
       </span>
     );
@@ -91,14 +92,23 @@ function KeepRoom({ room }: { room: RoomView }) {
   if (account.status === "off" || account.status === "loading") return null;
   if (room.signedIn) return <button type="button" className={cn(button, "hidden lg:inline-flex")} onClick={keepRoom}>Keep room</button>;
   return (
-    <button type="button" className="hidden h-9 items-center px-1 text-sm font-medium text-felt underline decoration-felt/75 underline-offset-4 hover:decoration-felt lg:inline-flex" onClick={account.signIn}>
+    <button type="button" className="hidden h-9 items-center px-1 text-sm font-medium text-link underline decoration-link/75 underline-offset-4 hover:decoration-link lg:inline-flex" onClick={account.signIn}>
       Sign in to keep room
     </button>
   );
 }
 
 /** A header button that's switched on or open. */
-const pressed = "border-felt/45 bg-[#e3ede7] text-felt hover:bg-[#d8e6de]";
+const pressed = "border-accent/45 bg-tint text-link hover:bg-tint-strong";
+
+/** The deck for anyone who isn't hosting: just its name, since only hosts change it. */
+function DeckName({ room }: { room: RoomView }) {
+  return (
+    <span title="Hosts choose the deck" className={cn(button, "cursor-default hover:bg-paper max-sm:px-2.5")}>
+      <span className="max-w-[4.5rem] truncate sm:max-w-[10rem]">{room.deck.name}</span>
+    </span>
+  );
+}
 
 const sameDeck = (a: Deck, b: Deck) => a.name === b.name && a.cards.join("\n") === b.cards.join("\n");
 
@@ -159,7 +169,7 @@ function DeckMenu({ room }: { room: RoomView }) {
         >
           {votes > 0 && (
             // Amber only when hidden votes would go; after a reveal it's just a heads-up.
-            <p className={cn("mb-1.5 rounded-md px-2.5 py-2 text-[13px]", room.revealed ? "bg-sand text-mut" : "bg-[#f6ead9] text-[#7a4a1d]")}>
+            <p className={cn("mb-1.5 rounded-md px-2.5 py-2 text-[13px]", room.revealed ? "bg-sand text-mut" : "bg-warn-bg text-warn")}>
               {room.revealed ? "Switching decks starts a new round." : `Switching decks clears this round's ${votes === 1 ? "vote" : `${votes} votes`}.`}
             </p>
           )}
@@ -197,8 +207,8 @@ function DeckMenu({ room }: { room: RoomView }) {
 
 function DeckOption({ deck, checked, onPick }: { deck: Deck; checked: boolean; onPick: () => void }) {
   return (
-    <button type="button" role="menuitemradio" aria-checked={checked} onClick={onPick} className={cn(menuItem, "items-start", checked && "bg-[#e9f1ec] hover:bg-[#dfebe4]")}>
-      <span className="mt-0.5 w-5 flex-none text-felt">{checked && <TickIcon />}</span>
+    <button type="button" role="menuitemradio" aria-checked={checked} onClick={onPick} className={cn(menuItem, "items-start", checked && "bg-tint hover:bg-tint-strong")}>
+      <span className="mt-0.5 w-5 flex-none text-link">{checked && <TickIcon />}</span>
       <span className="min-w-0">
         <span className="block text-[15px] font-medium">{deck.name}</span>
         {/* Each value on its own little card, so sequences like 20 40 100 are easy to compare. */}
@@ -207,7 +217,7 @@ function DeckOption({ deck, checked, onPick }: { deck: Deck; checked: boolean; o
             <span
               key={card}
               className={cn(
-                "flex h-8 min-w-6 items-center justify-center rounded-[4px] border border-[#948a7c] bg-paper px-1 font-card text-[13px] font-bold text-ink",
+                "flex h-8 min-w-6 items-center justify-center rounded-[4px] border border-edge bg-paper px-1 font-card text-[13px] font-bold text-ink",
               )}
             >
               {/* Fraunces' "½" turns to a blot this small, so it's set in the sans. */}

@@ -31,6 +31,9 @@ export function tally(room: RoomView) {
     waiting,
     // On your own there's nobody to reveal to, so the table asks you to invite people instead.
     alone: seated.length < 2,
+    // Only hosts reveal and re-vote; everyone else is told who they're waiting for.
+    host: amHost(room),
+    hosts: hostNames(room),
     summary,
     outliers: summary ? outliers(summary, room.deck.cards) : null,
   };
@@ -183,7 +186,7 @@ function Seat({ player, name, room, top, order, width, highlight, tag, lift }: {
  */
 function Note({ note, host, online }: { note: string | null; host: boolean; online: boolean }) {
   return (
-    <span className={cn("flex items-center gap-1 whitespace-nowrap text-sm leading-4", !online ? "font-medium text-[#7a4a1d]" : note ? "text-mut" : "font-medium text-[#7a5a12]")}>
+    <span className={cn("flex items-center gap-1 whitespace-nowrap text-sm leading-4", !online ? "font-medium text-warn" : note ? "text-mut" : "font-medium text-brass")}>
       {host && <CrownIcon />}
       {[host && "Host", note].filter(Boolean).join(" · ")}
     </span>
@@ -324,7 +327,7 @@ function Centre({ counts }: { counts: Tally }) {
 const feltButton =
   "inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-4 text-sm font-semibold transition-colors focus-visible:outline-white max-md:h-11 max-md:px-5 max-md:text-[15px]";
 const feltGhost = cn(feltButton, "border-white/80 text-white hover:bg-white/10");
-const feltFilled = cn(feltButton, "border-paper bg-paper text-felt hover:bg-white max-md:w-full");
+const feltFilled = cn(feltButton, "border-table-button bg-table-button text-table-button-ink hover:brightness-110 max-md:w-full");
 
 /**
  * "5/6 voted, waiting on Chen", and right under it the reveal: quiet while people are still choosing
@@ -364,10 +367,11 @@ function Status({ counts, compact = false }: { counts: Tally; compact?: boolean 
         </span>
         <span className={caption}>{voted === 0 ? "waiting for the first vote" : `voted, ${waitingOn(counts)}`}</span>
       </div>
-      {voted > 0 && voted < dealt.length && (
+      {counts.host && voted > 0 && voted < dealt.length && (
         <button type="button" onClick={asking.start} className={owes ? feltGhost : feltFilled}>Reveal {voted} {voted === 1 ? "vote" : "votes"} now</button>
       )}
-      {voted > 0 && voted === dealt.length && <button type="button" onClick={reveal} className={feltFilled}>Reveal all {voted} votes</button>}
+      {counts.host && voted > 0 && voted === dealt.length && <button type="button" onClick={reveal} className={feltFilled}>Reveal all {voted} votes</button>}
+      {!counts.host && voted > 0 && voted === dealt.length && <span className="text-sm text-white/90">Waiting for {counts.hosts ?? "a host"} to reveal</span>}
     </div>
   );
 }
@@ -564,7 +568,7 @@ function FeltActions({ counts, room }: { counts: Tally; room: RoomView }) {
     return (
       <div className="relative mt-4 flex flex-col gap-2">
         {step.host && <button type="button" onClick={step.go} className={feltFilled}>{step.label}</button>}
-        <button type="button" onClick={reset} className={cn(feltGhost, "w-full")}>Re-vote</button>
+        {step.host && <button type="button" onClick={reset} className={cn(feltGhost, "w-full")}>Re-vote</button>}
         {step.caption && <p className="text-center text-[13px] text-white/90">{step.caption}</p>}
       </div>
     );
@@ -587,17 +591,19 @@ export function Actions({ room }: { room: RoomView }) {
   // `max-sm:h-12` beats the shared button's phone height, so every button in the row matches.
   const size = "h-12 max-sm:h-12 w-full rounded-xl text-base md:h-10 md:w-auto md:px-7 md:text-[15px]";
   const primary = cn(primaryButton, size);
-  const secondary = cn("inline-flex items-center justify-center gap-2 border border-[#8f8678] bg-paper font-semibold text-ink transition-colors hover:bg-sand", size);
+  const secondary = cn("inline-flex items-center justify-center gap-2 border border-edge bg-paper font-semibold text-ink transition-colors hover:bg-sand", size);
   const row = "flex w-full flex-col items-center justify-center gap-2 max-md:hidden md:flex-row";
 
   if (summary) {
     const step = moveOn(room, summary);
     return (
       <div className="flex flex-col items-center gap-2.5 max-md:hidden">
-        <div className={row}>
-          {step.host && <button type="button" onClick={step.go} className={primary}>{step.label}</button>}
-          <button type="button" onClick={reset} className={secondary}>Re-vote</button>
-        </div>
+        {step.host && (
+          <div className={row}>
+            <button type="button" onClick={step.go} className={primary}>{step.label}</button>
+            <button type="button" onClick={reset} className={secondary}>Re-vote</button>
+          </div>
+        )}
         {step.caption && <p className="text-center text-[13px] text-mut">{step.caption}</p>}
       </div>
     );

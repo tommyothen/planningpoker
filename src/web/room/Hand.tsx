@@ -39,12 +39,12 @@ export function Hand({ room }: { room: RoomView }) {
   const perRow = Math.ceil(cards.length / Math.ceil(cards.length / most));
   return (
     <div className="flex flex-col items-center gap-2 md:gap-1">
-      <p aria-live="polite" className={cn("text-center", picked ? "text-[15px]" : alone ? "text-[15px] text-mut" : "text-base font-semibold", turn && "text-felt")}>
+      <p aria-live="polite" className={cn("text-center", picked ? "text-[15px]" : alone ? "text-[15px] text-mut" : "text-base font-semibold", turn && "text-link")}>
         {picked ? <>You picked <Played card={picked} /><span className="text-mut"> · only you can see it</span></>
           : alone ? "Or pick a card while you wait"
           : turn ? "Pick your card" : "Pick a card"}
         {folded && (
-          <button type="button" onClick={() => setChanging(true)} className="-my-3 ml-3 inline-block py-3 font-medium text-felt underline decoration-felt/75 underline-offset-2 md:hidden">
+          <button type="button" onClick={() => setChanging(true)} className="-my-3 ml-3 inline-block py-3 font-medium text-link underline decoration-link/75 underline-offset-2 md:hidden">
             Change
           </button>
         )}
@@ -103,9 +103,9 @@ function HandCard({ card, picked, longest, corner = false, compact = false, styl
         compact ? "aspect-[5/7] px-1" : "aspect-[5/7] min-w-0 shrink basis-[64px] px-1.5",
         picked
           // One border, so the keyboard focus ring still shows on top of it.
-          ? "z-10 -translate-y-4 border-2 border-felt bg-[#eef5f1] text-felt shadow-[0_10px_22px_rgb(30_90_67/0.3)]"
+          ? "z-10 -translate-y-4 border-2 border-accent bg-tint text-link shadow-[0_10px_22px_rgb(30_90_67/0.3)]"
           // A 3:1 edge, so every card's outline holds up on the cream page.
-          : cn("border border-[#8f8678] shadow-[0_1px_3px_rgb(29_27_24/0.1)] hover:border-ink", !compact && "hover:-translate-y-1.5"),
+          : cn("border border-edge shadow-[0_1px_3px_rgb(29_27_24/0.1)] hover:border-ink", !compact && "hover:-translate-y-1.5"),
         compact && picked && "-translate-y-1.5 shadow-[0_6px_14px_rgb(30_90_67/0.24)]",
       )}
     >

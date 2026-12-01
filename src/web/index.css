@@ -12,19 +12,51 @@
   /* Thrown emoji, named so a black-and-white symbol font never gets picked first. */
   --font-emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif;
 
+  /*
+    Colours by role, so a theme (below) only has to change these. These are Classic: cream, green felt,
+    red card backs. Components use the roles, never raw hex, apart from a few that sit on the table,
+    which is dark in every theme.
+  */
   --color-bg: #f6f3ee;
   --color-ink: #1d1b18;
   --color-mut: #57514a;
   --color-line: #e2dcd1;
+  /* Quiet fills: hovers, chips, disabled buttons. */
   --color-sand: #eae4d8;
+  /* Surfaces that sit on the page: buttons, menus, cards in your hand. */
   --color-paper: #ffffff;
+  /* Side panels and the story sheet. */
+  --color-panel: #eee9df;
+  --color-hover: #e4ddd0;
+  /* Borders on things you can press or type in, and their quieter cousin for rules. */
+  --color-edge: #8f8678;
+  --color-edge-soft: #cfc6b7;
+  /* The app's own colour: filled buttons, focus rings, checkboxes, and text on top of it. */
+  --color-accent: #1e5a43;
+  --color-accent-dk: #18493a;
+  --color-on-accent: #ffffff;
+  /* Links and accent-coloured text on the page. */
+  --color-link: #1e5a43;
+  /* A wash of the accent behind whatever's picked or switched on. */
+  --color-tint: #e6efe9;
+  --color-tint-strong: #d8e6de;
+  /* The table: cloth lit from above, and the rail round its edge. */
   --color-felt: #1e5a43;
-  --color-felt-dk: #18493a;
-  --color-mint: #9dbfaf;
-  --color-ember: #c2562f;
+  --color-felt-hi: #24664c;
+  --color-felt-lo: #17473a;
   --color-rail: #163f30;
+  /* The button that's the next step, on the table. */
+  --color-table-button: #ffffff;
+  --color-table-button-ink: #1e5a43;
+  --color-ember: #c2562f;
   /* Agreement, on the felt. */
   --color-gold: #fdf2ce;
+  /* Agreement, hosts and warnings, on the page. */
+  --color-agree: #9a6f0e;
+  --color-agree-bg: #fffbeb;
+  --color-brass: #7a5a12;
+  --color-warn: #7a4a1d;
+  --color-warn-bg: #f6ead9;
   /* Error text; the ember card back is too light for small type on the page. */
   --color-error: #a84420;
 
@@ -51,7 +83,7 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--color-felt);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 }
@@ -72,26 +104,26 @@
   flex: none;
   width: 20px;
   height: 20px;
-  border: 1.5px solid #8f8678;
+  border: 1.5px solid var(--color-edge);
   border-radius: 5px;
   background: var(--color-paper) center / 14px no-repeat;
   transition: background-color 0.15s, border-color 0.15s;
   &:checked {
-    border-color: var(--color-felt);
-    background-color: var(--color-felt);
+    border-color: var(--color-accent);
+    background-color: var(--color-accent);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
   }
 }
 
 /* A strip of the table's cloth, lit the same way, with a fine inner rim: deck previews. */
 @utility baize {
-  background: radial-gradient(ellipse 75% 85% at 50% 40%, #24664c 0%, var(--color-felt) 55%, #17473a 100%);
+  background: radial-gradient(ellipse 75% 85% at 50% 40%, var(--color-felt-hi) 0%, var(--color-felt) 55%, var(--color-felt-lo) 100%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 2px 10px rgb(0 0 0 / 0.25);
 }
 
 /* The table: lit from above, a dark rail round the edge and a faint inner line (`--line` from the edge). Needs a position. */
 @utility felt {
-  background: radial-gradient(ellipse 75% 85% at 50% 40%, #24664c 0%, var(--color-felt) 55%, #17473a 100%);
+  background: radial-gradient(ellipse 75% 85% at 50% 40%, var(--color-felt-hi) 0%, var(--color-felt) 55%, var(--color-felt-lo) 100%);
   box-shadow:
     inset 0 0 0 var(--rail, 10px) var(--color-rail),
     inset 0 0 0 calc(var(--rail, 10px) + 1px) rgb(255 255 255 / 0.12),
@@ -105,4 +137,118 @@
     border-radius: inherit;
     pointer-events: none;
   }
+}
+
+/*
+  Themes. Each person picks their own (src/web/theme.ts puts it on <html> as data-theme). Classic is the
+  @theme above; these change only the roles that differ. They're unlayered, so where a theme reshapes
+  something (GitLab's flat table) it wins over Tailwind's utilities.
+*/
+
+/* GitLab: its dark interface. Sans type throughout, blue buttons, a flat table with a dashed middle. */
+:root[data-theme="gitlab"] {
+  color-scheme: dark;
+  --font-card: var(--font-sans);
+  --color-bg: #18171d;
+  --color-ink: #ececef;
+  --color-mut: #bfbfc3;
+  --color-line: #333238;
+  --color-sand: #333238;
+  --color-paper: #28272d;
+  --color-panel: #1f1e24;
+  --color-hover: #2e2d33;
+  --color-edge: #5e5d63;
+  --color-edge-soft: #3a383f;
+  --color-accent: #1068bf;
+  --color-accent-dk: #0b5cad;
+  --color-link: #63a6e9;
+  --color-tint: #1c2a3a;
+  --color-tint-strong: #213650;
+  --color-felt: #1f1e24;
+  --color-felt-hi: #1f1e24;
+  --color-felt-lo: #1f1e24;
+  --color-rail: #3a383f;
+  --color-table-button: #1068bf;
+  --color-table-button-ink: #ffffff;
+  --color-ember: #e24329;
+  --color-gold: #fca326;
+  --color-agree: #fca326;
+  --color-agree-bg: #2d2416;
+  --color-brass: #fca326;
+  --color-warn: #f5a35c;
+  --color-warn-bg: #3a2a1b;
+  --color-error: #ff8f7a;
+}
+:root[data-theme="gitlab"] .felt {
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px var(--color-rail), 0 16px 30px -18px rgb(0 0 0 / 0.6);
+}
+:root[data-theme="gitlab"] .felt::before {
+  border: 1px dashed var(--color-rail);
+  border-radius: 14px;
+}
+:root[data-theme="gitlab"] .baize {
+  box-shadow: inset 0 0 0 1px var(--color-rail);
+}
+:root[data-theme="gitlab"] .card-back {
+  background: linear-gradient(135deg, #fc6d26, #e24329 45%, #a989f5);
+  border-color: #ececef;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.45);
+}
+
+/* Midnight: true black, with a dark green table. The cards stay cards. */
+:root[data-theme="midnight"] {
+  color-scheme: dark;
+  --color-bg: #000000;
+  --color-ink: #f3f3f3;
+  --color-mut: #a8a8a8;
+  --color-line: #262626;
+  --color-sand: #1c1c1c;
+  --color-paper: #121212;
+  --color-panel: #0a0a0a;
+  --color-hover: #1a1a1a;
+  --color-edge: #555555;
+  --color-edge-soft: #2e2e2e;
+  --color-accent: #23795a;
+  --color-accent-dk: #1c6649;
+  --color-link: #5fcf9f;
+  --color-tint: #0f2a20;
+  --color-tint-strong: #143627;
+  --color-felt: #0f3a2e;
+  --color-felt-hi: #144a3b;
+  --color-felt-lo: #0a2a21;
+  --color-rail: #071c16;
+  --color-table-button: #f3f3f3;
+  --color-table-button-ink: #0f3a2e;
+  --color-ember: #b8462a;
+  --color-agree: #c9971c;
+  --color-agree-bg: #241d0b;
+  --color-brass: #e3b341;
+  --color-warn: #f0a868;
+  --color-warn-bg: #2b1d10;
+  --color-error: #ff8a70;
+}
+
+/* Ocean: cool greys, a blue table and gold card backs. */
+:root[data-theme="ocean"] {
+  --color-bg: #f3f6fa;
+  --color-ink: #16202b;
+  --color-mut: #4f5b67;
+  --color-line: #dbe2ea;
+  --color-sand: #e3e9f0;
+  --color-panel: #e8eef5;
+  --color-hover: #dce5ee;
+  --color-edge: #7e8b99;
+  --color-edge-soft: #c3ced9;
+  --color-accent: #1f4e79;
+  --color-accent-dk: #183e60;
+  --color-link: #1f4e79;
+  --color-tint: #e3edf7;
+  --color-tint-strong: #d3e2f1;
+  --color-felt: #1f4e79;
+  --color-felt-hi: #2a6496;
+  --color-felt-lo: #173d60;
+  --color-rail: #102c46;
+  --color-table-button-ink: #1f4e79;
+  --color-ember: #c8901a;
 }

@@ -43,7 +43,7 @@ export function newRound(deck: Deck = DEFAULT_DECK): Round {
   return { deck, topic: "", revealed: false, number: 1, votes: {}, dealt: [], story: null };
 }
 
-/** What anyone at the table can do. The topic and story list belong to hosts (see stories.ts). */
+/** Changes to the round itself. Voting is anyone's; the room only lets hosts reveal, re-vote or change the deck. The topic and story list are in stories.ts. */
 export type RoundAction = Extract<ValidClientMessage, { type: "vote" | "reveal" | "reset" | "deck" }>;
 
 /** Applies one player's action. Returns null when it changes nothing or isn't allowed. */

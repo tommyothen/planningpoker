@@ -131,6 +131,8 @@ export type ServerMessage =
   | { type: "state"; room: RoomView }
   /** Sent as soon as a socket connects, so the join screen can say who's at the table before you sit down. */
   | { type: "lobby"; names: string[]; topic: string }
+  /** A story's description, sent to a host who asked for it to edit. */
+  | { type: "story-body"; id: string; body: string | null }
   /** Someone threw something at someone. Everyone in the room sees it fly. */
   | { type: "throw"; from: string; to: string; emoji: Throwable }
   | { type: "error"; message: string };

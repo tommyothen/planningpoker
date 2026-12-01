@@ -8,12 +8,12 @@ export const cn = (...classes: (string | false | null | undefined)[]) => twMerge
 // Phones get 44px targets; a mouse is happy with 34px. Disabled states are solid colours, not faded, so their text stays readable.
 // `pointer-coarse` keeps 44px targets on touch tablets too.
 export const button =
-  "inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-[#8f8678] bg-paper px-3 text-[13px] font-medium transition-colors hover:bg-sand disabled:bg-sand/60 disabled:text-[#5c564e] max-sm:h-11 max-sm:text-sm";
+  "inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-edge bg-paper px-3 text-[13px] font-medium transition-colors hover:bg-sand disabled:bg-sand/60 disabled:text-mut max-sm:h-11 max-sm:text-sm";
 export const primaryButton =
-  "inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-felt px-3 text-[13px] font-semibold text-white transition-colors hover:bg-felt-dk disabled:bg-[#d3e0d8] disabled:text-[#3c5a4c] max-sm:h-11 max-sm:text-sm";
+  "inline-flex h-9 pointer-coarse:h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-accent px-3 text-[13px] font-semibold text-on-accent transition-colors hover:bg-accent-dk disabled:bg-tint disabled:text-mut max-sm:h-11 max-sm:text-sm";
 export const iconButton = cn(button, "size-9 px-0 pointer-coarse:size-11 max-sm:size-11");
 export const field =
-  "h-[46px] w-full rounded-[10px] border border-[#8c8375] bg-paper px-3.5 text-base outline-none transition-[border-color,box-shadow] placeholder:text-mut focus:border-felt focus:ring-3 focus:ring-felt/35";
+  "h-[46px] w-full rounded-[10px] border border-edge bg-paper px-3.5 text-base outline-none transition-[border-color,box-shadow] placeholder:text-mut focus:border-accent focus:ring-3 focus:ring-accent/35";
 export const menuItem = "flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-sm hover:bg-sand max-sm:min-h-11";
 
 /** An in-app link: plain clicks navigate without a reload, modified clicks behave as usual. */
@@ -123,7 +123,7 @@ function Mark() {
   return (
     <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" className="flex-none">
       <rect x="3" y="4.5" width="11.5" height="15.5" rx="2.2" fill="var(--color-ember)" stroke="#fff" strokeWidth="1.2" transform="rotate(-10 8.75 12.25)" />
-      <rect x="9.5" y="3.5" width="11.5" height="15.5" rx="2.2" fill="#fff" stroke="var(--color-felt)" strokeWidth="1.7" transform="rotate(8 15.25 11.25)" />
+      <rect x="9.5" y="3.5" width="11.5" height="15.5" rx="2.2" fill="#fff" stroke="var(--color-accent)" strokeWidth="1.7" transform="rotate(8 15.25 11.25)" />
     </svg>
   );
 }
@@ -179,14 +179,14 @@ function tint(name: string): string {
  * grey with a dashed edge, keeping the initials dark enough to read.
  */
 export function Avatar({ name, image, size = 26, ring = false, offline = false }: { name: string; image: string | null; size?: number; ring?: boolean; offline?: boolean }) {
-  const outline = ring ? "outline-2 outline-offset-1 outline-felt" : offline && "outline-1 outline-dashed outline-[#8f8678]";
+  const outline = ring ? "outline-2 outline-offset-1 outline-accent" : offline && "outline-1 outline-dashed outline-edge";
   if (image) {
     return <img src={image} alt="" width={size} height={size} referrerPolicy="no-referrer" className={cn("flex-none rounded-full object-cover", offline && "grayscale", outline)} />;
   }
   return (
     <span
-      style={{ width: size, height: size, background: offline ? "#e6e0d6" : initials(name) === "?" ? "var(--color-sand)" : tint(name) }}
-      className={cn("inline-flex flex-none items-center justify-center rounded-full font-semibold text-ink/80", "text-xs", outline)}
+      style={{ width: size, height: size, background: offline || initials(name) === "?" ? "#e6e0d6" : tint(name) }}
+      className={cn("inline-flex flex-none items-center justify-center rounded-full font-semibold text-[#2b2723]", "text-xs", outline)}
     >
       {initials(name)}
     </span>
@@ -276,7 +276,7 @@ export function RemoveButton({ label, onRemove }: { label: string; onRemove: () 
       onClick={() => (armed ? onRemove() : setArmed(true))} onBlur={() => setArmed(false)}
       className={cn(
         "-mr-2 inline-flex h-11 min-w-11 flex-none items-center justify-center rounded-lg px-2 text-sm transition-colors",
-        armed ? "font-semibold text-error hover:bg-[#f6e3dc]" : "text-mut hover:bg-sand hover:text-ink",
+        armed ? "font-semibold text-error hover:bg-error/10" : "text-mut hover:bg-sand hover:text-ink",
       )}
     >
       {armed ? "Remove" : <TrashIcon />}

@@ -7,8 +7,11 @@ import { Home } from "./Home.tsx";
 import { RecordPage } from "./Record.tsx";
 import { Room } from "./room/Room.tsx";
 import { navigate, usePath } from "./router.ts";
+import { apply, useTheme } from "./theme.ts";
 import { Link } from "./ui.tsx";
 import "./index.css";
+
+apply(useTheme.getState().theme);
 
 const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 // Clerk only downloads when accounts are switched on.

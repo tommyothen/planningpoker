@@ -27,7 +27,10 @@ test("two players vote, reveal and start a new round", async ({ page, browser })
   await expect(bob.getByText("You picked").locator("visible=true")).toBeVisible();
   await expect(page.getByRole("status", { name: "2 of 2 voted" }).locator("visible=true")).toBeVisible();
 
-  await bob.getByRole("button", { name: /Reveal all/ }).locator("visible=true").click();
+  // Only the host (Alice opened the room) runs the round.
+  await expect(bob.getByText("Waiting for Alice to reveal").locator("visible=true")).toBeVisible();
+  await expect(bob.getByRole("button", { name: /Reveal/ }).locator("visible=true")).toHaveCount(0);
+  await page.getByRole("button", { name: /Reveal all/ }).locator("visible=true").click();
   for (const p of [page, bob]) {
     await expect(p.getByText("split vote").locator("visible=true")).toBeVisible();
     await expect(p.getByRole("group", { name: "How the votes fell" }).locator("visible=true")).toContainText("6.5");
@@ -67,9 +70,9 @@ test("stories are dealt in turn, and the record keeps their estimates", async ({
 
   await hand(page).getByRole("button", { name: "5", exact: true }).click();
   await hand(bob).getByRole("button", { name: "5", exact: true }).click();
-  await bob.getByRole("button", { name: /Reveal all/ }).locator("visible=true").click();
+  await page.getByRole("button", { name: /Reveal all/ }).locator("visible=true").click();
   await expect(bob.getByText("Waiting for Alice to move on").locator("visible=true")).toBeVisible();
-  await expect(bob.getByRole("button", { name: "Next story" }).locator("visible=true")).toHaveCount(0);
+  await expect(bob.getByRole("button", { name: /Next story|Re-vote/ }).locator("visible=true")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Next story" }).locator("visible=true").click();
   await expect(bob.getByRole("heading", { name: "PROJ-2 Sign out" })).toBeVisible();

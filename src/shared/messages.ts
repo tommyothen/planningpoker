@@ -52,8 +52,12 @@ export const clientMessage = type.or(
   /** After a reveal: save the result to the story and deal the next one. Hosts only, like everything below but throwing and leaving. */
   { type: "'next'" },
   { type: "'stories-add'", stories: newStory.array().atLeastLength(1).atMostLength(STORY_LIMITS.paste) },
-  { type: "'story-edit'", id: ref, title: storyTitle },
+  /** A body of "" removes the description. Left out, the description stays as it is. */
+  { type: "'story-edit'", id: ref, title: storyTitle, "body?": storyBody },
   { type: "'story-remove'", id: ref },
+  { type: "'stories-clear'" },
+  /** A story's description, for editing it. Only the story on the table has its sent with the room. */
+  { type: "'story-body'", id: ref },
   /** Moves a story to just before another, or to the end when `before` is null. */
   { type: "'story-move'", id: ref, before: ref.or("null") },
   { type: "'story-estimate'", id: ref, estimate: card.or("null") },

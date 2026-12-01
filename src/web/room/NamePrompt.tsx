@@ -32,7 +32,7 @@ export function NamePrompt({ code }: { code: string }) {
       <div className="mb-1 flex flex-col items-center gap-1 text-center">
         {/* Codes are read out on calls, so monospace here as in the room's header. */}
         <h1 className="inline-flex flex-wrap items-baseline justify-center gap-x-2 font-card text-[32px] font-semibold leading-tight tracking-tight">
-          Join <span className="rounded-lg bg-sand px-2 py-0.5 font-mono text-[0.7em] font-semibold text-felt">{code}</span>
+          Join <span className="rounded-lg bg-sand px-2 py-0.5 font-mono text-[0.7em] font-semibold text-link">{code}</span>
         </h1>
         <Lobby />
       </div>

@@ -103,10 +103,18 @@ export class PokerRoom extends DurableObject<Env> {
         return this.#leave(seat);
       case "host":
         return this.#host(ws, seat, msg);
+      case "story-body":
+        if (this.#isHost(seat.id)) send(ws, { type: "story-body", id: msg.id, body: this.ctx.storage.kv.get<string>(`body:${msg.id}`) ?? null });
+        return;
       case "vote":
+        return this.#act(seat, msg);
       case "reveal":
       case "reset":
       case "deck":
+        if (!this.#isHost(seat.id)) {
+          send(ws, { type: "error", message: "Only hosts can reveal, re-vote or change the deck." });
+          return;
+        }
         return this.#act(seat, msg);
       default:
         return this.#hostAct(ws, seat, msg);
@@ -219,7 +227,7 @@ export class PokerRoom extends DurableObject<Env> {
     this.#markSeen("room", this.#code());
   }
 
-  /** Voting, revealing, re-voting and the deck: open to everyone at the table. */
+  /** Changes to the round. Anyone at the table votes; revealing, re-voting and the deck are checked for hosts first. */
   #act(seat: Seat, action: RoundAction): void {
     let next = applyAction(this.#round(), seat, action);
     if (!next) return;
@@ -238,7 +246,12 @@ export class PokerRoom extends DurableObject<Env> {
     }
     const before: Table = { round: this.#round(), stories: this.#stories() };
     const after = applyStoryAction(before, action, Date.now(), () => crypto.randomUUID());
-    if (!after) return;
+    // An edit can change just the description, which lives outside the list.
+    const bodyChanged = action.type === "story-edit" && action.body !== undefined && this.#saveBody(action.id, action.body);
+    if (!after) {
+      if (bodyChanged) this.#broadcast();
+      return;
+    }
     if (after.round !== before.round) this.#saveRound(after.round);
     if (after.stories !== before.stories) this.ctx.storage.kv.put("stories", after.stories);
     if (action.type === "stories-add") {
@@ -249,6 +262,7 @@ export class PokerRoom extends DurableObject<Env> {
       });
     }
     if (action.type === "story-remove") this.ctx.storage.kv.delete(`body:${action.id}`);
+    if (action.type === "stories-clear") for (const story of before.stories) this.ctx.storage.kv.delete(`body:${story.id}`);
     // The record shows each story's estimate against the last round played for it.
     const estimated = action.type === "next" ? before.round.story : action.type === "story-estimate" ? action.id : null;
     if (estimated) this.#saveEstimate(estimated, after.stories);
@@ -381,6 +395,16 @@ export class PokerRoom extends DurableObject<Env> {
     );
     this.ctx.storage.sql.exec("DELETE FROM rounds WHERE id <= (SELECT max(id) FROM rounds) - ?", RECORD_LIMIT);
     this.#markSeen("round", `${this.#code()}:${round.number}`);
+  }
+
+  /** Sets or clears a story's description. Returns whether it changed. */
+  #saveBody(id: string, body: string): boolean {
+    if (!this.#stories().some((s) => s.id === id)) return false;
+    const key = `body:${id}`;
+    if ((this.ctx.storage.kv.get<string>(key) ?? "") === body) return false;
+    if (body) this.ctx.storage.kv.put(key, body);
+    else this.ctx.storage.kv.delete(key);
+    return true;
   }
 
   /** Copies a story's estimate onto the last round played for it. */

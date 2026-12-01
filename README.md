@@ -1,6 +1,6 @@
 # Planning Poker
 
-Free planning poker at poker.tommyothen.dev. Open a room, share the link, vote, reveal. No account needed. Hosts line up stories to estimate, anyone can throw things at anyone, and every room keeps a public history at `/<code>/record`, with CSV export, for good. Signing in keeps rooms on your home page, saves custom decks and adds your avatar.
+Free planning poker at poker.tommyothen.dev. Open a room, share the link, vote, reveal. No account needed. Hosts line up stories to estimate (typed, pasted, or imported from a GitLab CSV with their descriptions), anyone can throw things at anyone, everyone picks their own theme (Classic, GitLab, Midnight or Ocean), and every room keeps a public history at `/<code>/record`, with CSV export, for good. Signing in keeps rooms on your home page, saves custom decks and adds your avatar.
 
 Runs entirely on Cloudflare: one Worker serves the SPA and a small account API, one Durable Object per room code holds the round and every socket (hibernation API, so idle rooms cost nothing), and D1 holds kept rooms, custom decks and the daily usage count. Clerk handles sign-in.
 
@@ -32,13 +32,14 @@ Without keys the app is guest-only. For accounts locally, copy `.env.example` to
 | `src/web/clerk.tsx` | The only Clerk import, lazy-loaded; fills `account.ts` for everything else |
 | `src/web/room/` | The room page: felt table, hand, topic, stories panel, seat menus and throws, deck menu |
 | `src/web/Record.tsx` | A room's history page, `/<code>/record` |
+| `src/web/theme.ts` | Each person's theme, kept in their browser; the colours are roles in `index.css` |
 | `src/web/Home.tsx` | New room, join, and your kept rooms and decks when signed in |
 | `e2e/` | Playwright specs |
 | `migrations/` | D1 schema |
 
 Rooms: any lowercase slug is a room (`/team-rocket`). Rooms are never deleted, so their links and history keep working; a day after the last person leaves, only an unfinished round is cleared. Keeping a room (signed in) lists it on your home page and makes you its host for good.
 
-Hosts: whoever opens a room hosts it, and hosts can make others hosts. Hosts set the topic, manage the story list and move on to the next story; everyone can vote, reveal, re-vote and change the deck. If a host leaves on purpose (Leave room) and no other host is there, hosting passes straight to whoever has been there longest. If they just close the tab, it waits two minutes in case they come back.
+Hosts: whoever opens a room hosts it, and hosts can make others hosts. Hosts set the topic, manage the story list, reveal, re-vote, change the deck and move on to the next story; everyone votes and throws things. If a host leaves on purpose (Leave room) and no other host is there, hosting passes straight to whoever has been there longest. If they just close the tab, it waits two minutes in case they come back.
 
 ## First deploy
 

@@ -8,6 +8,8 @@
     <meta name="description" content="Free planning poker. Open a room, share the link, vote together." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Planning Poker</title>
+    <!-- Your theme, before the first paint, so a dark one never flashes cream. src/web/theme.ts owns it. -->
+    <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
   </head>
   <body>
     <div id="root"></div>

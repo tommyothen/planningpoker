@@ -68,7 +68,8 @@ describe("editing", () => {
   it("keeps the topic and the story being estimated in step", () => {
     expect(apply(table, { type: "story-edit", id: "a", title: "Renamed" }).round.topic).toBe("Renamed");
     expect(apply(table, { type: "topic", topic: "Retitled" }).stories[0]?.title).toBe("Retitled");
-    // Removing it leaves the topic on the table as a plain topic.
-    expect(apply(table, { type: "story-remove", id: "a" }).round).toMatchObject({ story: null, topic: "First" });
+    // Removing the story on the table deals the next one; clearing the list leaves nothing on it.
+    expect(apply(table, { type: "story-remove", id: "a" }).round).toMatchObject({ story: "b", topic: "b", votes: {} });
+    expect(apply(table, { type: "stories-clear" })).toMatchObject({ stories: [], round: { story: null, topic: "" } });
   });
 });
