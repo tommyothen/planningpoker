@@ -1,0 +1,174 @@
+import { create } from "zustand";
+import type { ClientMessage } from "../shared/messages.ts";
+import { CLOSE_REFUSED, type Deck, type HistoryRound, type RoomView, type ServerMessage } from "../shared/protocol.ts";
+import { saveName, saveSpectator, savedName, savedSpectator, secret } from "./identity.ts";
+
+export type Status = "idle" | "connecting" | "open" | "reconnecting" | "refused";
+
+interface RoomState {
+  code: string | null;
+  status: Status;
+  room: RoomView | null;
+  /** Past rounds, once asked for. Signed-in players only. */
+  history: HistoryRound[] | null;
+  /** Who's at the table, sent on connect so the join screen can say. */
+  lobby: { names: string[]; topic: string } | null;
+  /** Last error from the server, shown until the next state arrives. */
+  error: string | null;
+  name: string;
+  spectator: boolean;
+}
+
+export const useRoom = create<RoomState>(() => ({
+  code: null,
+  status: "idle",
+  room: null,
+  history: null,
+  lobby: null,
+  error: null,
+  name: savedName(),
+  spectator: savedSpectator(),
+}));
+
+// ---------------------------------------------------------------------------
+// Socket lifecycle. Lives outside the store so reconnects keep their timers.
+// ---------------------------------------------------------------------------
+
+const HEARTBEAT_MS = 25_000;
+/** No message (not even a pong) for this long means the socket is dead, e.g. after a laptop sleeps. */
+const SILENCE_MS = 60_000;
+const MAX_RETRY_MS = 10_000;
+
+let socket: WebSocket | null = null;
+let attempts = 0;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let heartbeat: ReturnType<typeof setInterval> | undefined;
+let lastHeard = 0;
+let tokenSource: () => Promise<string | null> = async () => null;
+
+/** Clerk hands its token getter here when someone signs in or out; the socket rejoins as them. */
+export function setTokenSource(source: () => Promise<string | null>): void {
+  tokenSource = source;
+  void join();
+}
+
+export function getToken(): Promise<string | null> {
+  return tokenSource();
+}
+
+export function enterRoom(code: string): void {
+  if (useRoom.getState().code === code && socket) return;
+  leaveRoom();
+  useRoom.setState({ code, status: "connecting", room: null, history: null, lobby: null, error: null });
+  connect();
+}
+
+export function leaveRoom(): void {
+  clearTimeout(retryTimer);
+  clearInterval(heartbeat);
+  const old = socket;
+  socket = null;
+  old?.close(1000);
+  attempts = 0;
+  useRoom.setState({ code: null, status: "idle", room: null, history: null, lobby: null, error: null });
+}
+
+function connect(): void {
+  const { code } = useRoom.getState();
+  if (!code) return;
+  const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/${code}`);
+  socket = ws;
+
+  ws.onopen = () => {
+    attempts = 0;
+    lastHeard = Date.now();
+    clearInterval(heartbeat);
+    heartbeat = setInterval(() => {
+      if (Date.now() - lastHeard > SILENCE_MS) ws.close();
+      else ws.send("ping");
+    }, HEARTBEAT_MS);
+    void join();
+  };
+
+  ws.onmessage = (event: MessageEvent<string>) => {
+    lastHeard = Date.now();
+    if (event.data === "pong") return;
+    const msg: ServerMessage = JSON.parse(event.data);
+    switch (msg.type) {
+      case "state":
+        useRoom.setState({ room: msg.room, status: "open", error: null });
+        break;
+      case "history":
+        useRoom.setState({ history: msg.rounds });
+        break;
+      case "lobby":
+        useRoom.setState({ lobby: { names: msg.names, topic: msg.topic } });
+        break;
+      case "error":
+        useRoom.setState({ error: msg.message });
+        break;
+    }
+  };
+
+  ws.onclose = (event) => {
+    if (socket !== ws) return; // A socket we replaced or left on purpose.
+    clearInterval(heartbeat);
+    socket = null;
+    if (event.code === CLOSE_REFUSED) {
+      useRoom.setState({ status: "refused", error: event.reason || "The room turned you away." });
+      return;
+    }
+    useRoom.setState({ status: "reconnecting" });
+    retryTimer = setTimeout(connect, Math.min(MAX_RETRY_MS, 500 * 2 ** attempts++));
+  };
+}
+
+/** Coming back to the tab or the network: retry now rather than waiting out the backoff. */
+function retryNow(): void {
+  if (document.visibilityState !== "visible" || socket || !useRoom.getState().code) return;
+  clearTimeout(retryTimer);
+  attempts = 0;
+  connect();
+}
+document.addEventListener("visibilitychange", retryNow);
+window.addEventListener("online", retryNow);
+
+/** Sends (or re-sends) who we are. Waits until there's a name to send. */
+async function join(): Promise<void> {
+  const { name, spectator } = useRoom.getState();
+  if (!name || socket?.readyState !== WebSocket.OPEN) return;
+  const token = await tokenSource();
+  send({ type: "join", secret, name, spectator, token: token ?? undefined });
+}
+
+function send(msg: ClientMessage): void {
+  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(msg));
+}
+
+// ---------------------------------------------------------------------------
+// Actions
+// ---------------------------------------------------------------------------
+
+export function setName(name: string): void {
+  saveName(name);
+  useRoom.setState({ name });
+  void join();
+}
+
+export function setSpectator(spectator: boolean): void {
+  saveSpectator(spectator);
+  useRoom.setState({ spectator });
+  void join();
+}
+
+/** Plays a card, or takes it back when it's the one already played. */
+export function vote(card: string): void {
+  send({ type: "vote", card: useRoom.getState().room?.mine === card ? null : card });
+}
+
+export const reveal = () => send({ type: "reveal" });
+export const reset = () => send({ type: "reset" });
+export const setTopic = (topic: string) => send({ type: "topic", topic });
+export const setDeck = (deck: Deck) => send({ type: "deck", deck: { name: deck.name, cards: [...deck.cards] } });
+export const keepRoom = () => send({ type: "claim" });
+export const loadHistory = () => send({ type: "history" });

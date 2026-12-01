@@ -1,0 +1,117 @@
+/**
+ * Types and constants shared by the Worker and the web client. No runtime
+ * dependencies, so the client bundle stays small.
+ */
+
+export interface Deck {
+  name: string;
+  cards: readonly string[];
+}
+
+/** Decks every room can use. The first is the default for new rooms. */
+export const BUILT_IN_DECKS = [
+  { name: "Fibonacci", cards: ["0", "1", "2", "3", "5", "8", "13", "21", "34", "55", "?", "☕"] },
+  { name: "Modified Fibonacci", cards: ["0", "½", "1", "2", "3", "5", "8", "13", "20", "40", "100", "?", "☕"] },
+  { name: "T-shirt", cards: ["XS", "S", "M", "L", "XL", "XXL", "?", "☕"] },
+  { name: "Powers of 2", cards: ["0", "1", "2", "4", "8", "16", "32", "64", "?", "☕"] },
+] as const satisfies readonly Deck[];
+
+export const DEFAULT_DECK: Deck = BUILT_IN_DECKS[0];
+
+/** Limits for custom decks, checked on both sides. */
+export const DECK_LIMITS = { name: 32, minCards: 2, maxCards: 24, card: 6 } as const;
+
+export function isBuiltInDeck(deck: Deck): boolean {
+  return BUILT_IN_DECKS.some(
+    (d) => d.name === deck.name && d.cards.length === deck.cards.length && d.cards.every((c, i) => c === deck.cards[i]),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Room codes
+// ---------------------------------------------------------------------------
+
+/** Any lowercase slug works as a room, so teams can pick their own (/team-rocket). */
+export const ROOM_CODE_RE = /^[a-z0-9][a-z0-9-]{2,31}$/;
+
+/** No 0/o, 1/l/i, so codes survive being read aloud on a call. */
+const CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+
+export function newRoomCode(length = 6): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(length));
+  // 256 % 31 leaves a slight bias towards the first few letters. Fine for room codes.
+  return Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join("");
+}
+
+/** Lowercases and trims user input; returns null when it can't be a room code. */
+export function parseRoomCode(raw: string): string | null {
+  const code = raw.trim().toLowerCase();
+  return ROOM_CODE_RE.test(code) ? code : null;
+}
+
+// ---------------------------------------------------------------------------
+// Server -> client
+// ---------------------------------------------------------------------------
+
+export interface PlayerView {
+  id: string;
+  name: string;
+  avatar: string | null;
+  spectator: boolean;
+  /** False for someone who voted this round and then dropped off. */
+  online: boolean;
+  voted: boolean;
+  /** Only filled in once the round is revealed. */
+  card: string | null;
+  /** Joined after this round's cards were revealed, so they weren't dealt in. */
+  late: boolean;
+}
+
+export interface RoomView {
+  code: string;
+  deck: Deck;
+  topic: string;
+  revealed: boolean;
+  /** Counts up on every reset, so clients can tell rounds apart. */
+  round: number;
+  players: PlayerView[];
+  owner: { id: string; name: string } | null;
+  /** Your own player id and card, so a reload shows what you picked. */
+  you: string;
+  mine: string | null;
+  /** Whether this socket joined with a verified account. */
+  signedIn: boolean;
+}
+
+/** One revealed round, as kept in the room's history. */
+export interface HistoryRound {
+  at: number;
+  topic: string;
+  deck: string;
+  votes: { name: string; card: string }[];
+}
+
+export type ServerMessage =
+  | { type: "state"; room: RoomView }
+  /** Sent as soon as a socket connects, so the join screen can say who's at the table before you sit down. */
+  | { type: "lobby"; names: string[]; topic: string }
+  | { type: "history"; rounds: HistoryRound[] }
+  | { type: "error"; message: string };
+
+/** Close code for a socket the room refused (full, or a bad join). */
+export const CLOSE_REFUSED = 4000;
+
+// ---------------------------------------------------------------------------
+// Account API responses
+// ---------------------------------------------------------------------------
+
+export interface KeptRoom {
+  code: string;
+  createdAt: number;
+  /** The room's latest topic, "" when it hasn't had one. */
+  topic: string;
+}
+
+export interface SavedDeck extends Deck {
+  id: string;
+}

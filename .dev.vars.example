@@ -1,0 +1,6 @@
+# Copy to .dev.vars for local dev with accounts. Without CLERK_JWT_KEY the app is guest-only.
+APP_ORIGIN=http://localhost:5173
+# Clerk dashboard > API keys > JWT public key (PEM), from the development instance.
+CLERK_JWT_KEY="-----BEGIN PUBLIC KEY-----
+...
+-----END PUBLIC KEY-----"

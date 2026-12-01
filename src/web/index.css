@@ -1,0 +1,106 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/jetbrains-mono";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  /* Card values, so the deck reads like real playing cards. */
+  --font-card: "Fraunces Variable", Georgia, serif;
+  /* Room codes: read out on calls, so every character the same width and easy to tell apart. */
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  --color-bg: #f6f3ee;
+  --color-ink: #1d1b18;
+  --color-mut: #57514a;
+  --color-line: #e2dcd1;
+  --color-sand: #eae4d8;
+  --color-paper: #ffffff;
+  --color-felt: #1e5a43;
+  --color-felt-dk: #18493a;
+  --color-mint: #9dbfaf;
+  --color-ember: #c2562f;
+  --color-rail: #163f30;
+  /* Agreement, on the felt. */
+  --color-gold: #fdf2ce;
+  /* Error text; the ember card back is too light for small type on the page. */
+  --color-error: #a84420;
+
+  /* Revealed cards turn over once, never on a loop. */
+  --animate-flip: flip-in 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  @keyframes flip-in {
+    from {
+      transform: perspective(300px) rotateY(-90deg);
+    }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-felt);
+    outline-offset: 2px;
+  }
+}
+
+/* A face-down card: a red lattice inside a white border, like a real deck. */
+@utility card-back {
+  background-color: var(--color-ember);
+  background-image:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.18) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.18) 0 1px, transparent 1px 6px);
+  border: 3px solid #fff;
+  box-shadow: inset 0 0 0 2px var(--color-ember), inset 0 0 0 3px rgb(255 255 255 / 0.55), 0 2px 4px rgb(0 0 0 / 0.3);
+}
+
+/* A checkbox in the app's colours, with a 3:1 border so it reads as a control. */
+@utility checkbox {
+  appearance: none;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid #8f8678;
+  border-radius: 5px;
+  background: var(--color-paper) center / 14px no-repeat;
+  transition: background-color 0.15s, border-color 0.15s;
+  &:checked {
+    border-color: var(--color-felt);
+    background-color: var(--color-felt);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  }
+}
+
+/* A strip of the table's cloth, lit the same way, with a fine inner rim: deck previews. */
+@utility baize {
+  background: radial-gradient(ellipse 75% 85% at 50% 40%, #24664c 0%, var(--color-felt) 55%, #17473a 100%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 2px 10px rgb(0 0 0 / 0.25);
+}
+
+/* The table: lit from above, a dark rail round the edge and a faint inner line (`--line` from the edge). Needs a position. */
+@utility felt {
+  background: radial-gradient(ellipse 75% 85% at 50% 40%, #24664c 0%, var(--color-felt) 55%, #17473a 100%);
+  box-shadow:
+    inset 0 0 0 var(--rail, 10px) var(--color-rail),
+    inset 0 0 0 calc(var(--rail, 10px) + 1px) rgb(255 255 255 / 0.12),
+    inset 0 8px 28px rgb(0 0 0 / 0.3),
+    0 16px 30px -18px rgb(29 27 24 / 0.38);
+  &::before {
+    content: "";
+    position: absolute;
+    inset: var(--line, calc(var(--rail, 10px) + 14px));
+    border: 1.5px solid rgb(255 255 255 / 0.09);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+}

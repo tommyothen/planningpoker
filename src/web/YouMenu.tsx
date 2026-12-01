@@ -1,0 +1,79 @@
+import { useRef } from "react";
+import { useAccount } from "./account.ts";
+import { keepRoom, setName, setSpectator, useRoom } from "./store.ts";
+import { Avatar, ChevronIcon, cn, field, menuItem, popover, TickIcon, usePopover } from "./ui.tsx";
+
+/** Your avatar, opening your name, the watching switch and account actions. */
+export function YouMenu() {
+  const { open, setOpen, ref } = usePopover<HTMLDivElement>();
+  const account = useAccount();
+  const name = useRoom((s) => s.name);
+  const spectator = useRoom((s) => s.spectator);
+  const room = useRoom((s) => s.room);
+  const input = useRef<HTMLInputElement>(null);
+  const shown = name || account.user?.name || "";
+
+  const commitName = () => {
+    const next = input.current?.value.replace(/\s+/g, " ").trim() ?? "";
+    if (next && next !== name) setName(next);
+  };
+
+  return (
+    <div ref={ref} className="relative flex">
+      {/* Your name (or account) on a chip, opening everything about you. */}
+      <button
+        type="button" aria-label="Your settings" aria-expanded={open} onClick={() => setOpen(!open)}
+        className={cn(
+          "flex h-9 items-center gap-1.5 rounded-lg border border-[#8f8678] bg-paper pl-1 pr-2.5 text-[13px] font-medium transition-colors hover:bg-sand pointer-coarse:h-11 max-sm:h-11 max-sm:gap-1 max-sm:px-1.5",
+          open && "bg-sand",
+        )}
+      >
+        <Avatar name={shown || "?"} image={account.user?.imageUrl ?? null} size={26} />
+        <span className="max-w-[11rem] truncate max-lg:hidden">{shown}</span>
+        {/* Guests and accounts look alike otherwise, and only one of them keeps rooms. */}
+        {account.status === "signedOut" && <span className="rounded bg-sand px-1.5 py-0.5 text-xs font-medium text-[#4a4036] max-lg:hidden">Guest</span>}
+        <ChevronIcon />
+      </button>
+      {open && (
+        <div className={cn(popover, "right-0 w-64")}>
+          <form
+            className="flex flex-col gap-1.5 p-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              commitName();
+              setOpen(false);
+            }}
+          >
+            <label htmlFor="you-name" className="text-[13px] font-semibold">Your name</label>
+            <input id="you-name" ref={input} defaultValue={name} maxLength={24} onBlur={commitName} className={cn(field, "h-10 text-sm")} />
+          </form>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm transition-colors hover:bg-sand">
+            <input type="checkbox" checked={spectator} onChange={(event) => setSpectator(event.target.checked)} className="checkbox" />
+            Watch without voting
+          </label>
+          {/* The header only has room for this on wide screens. */}
+          {room && account.status !== "off" && account.status !== "loading" && (
+            <div className="border-t border-line pt-1.5 lg:hidden">
+              {room.owner ? (
+                <p className={cn(menuItem, "text-mut hover:bg-transparent")}><TickIcon />Kept by {room.owner.name}</p>
+              ) : (
+                <button type="button" className={menuItem} onClick={room.signedIn ? keepRoom : account.signIn}>{room.signedIn ? "Keep room" : "Sign in to keep room"}</button>
+              )}
+            </div>
+          )}
+          {account.status === "signedIn" && (
+            <div className="border-t border-line pt-1.5">
+              <button type="button" className={menuItem} onClick={account.manage}>Account</button>
+              <button type="button" className={menuItem} onClick={account.signOut}>Sign out</button>
+            </div>
+          )}
+          {account.status === "signedOut" && (
+            <div className="border-t border-line pt-1.5">
+              <button type="button" className={menuItem} onClick={account.signIn}>Sign in</button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
