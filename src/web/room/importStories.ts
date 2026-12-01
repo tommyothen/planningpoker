@@ -67,7 +67,9 @@ const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
  * Also reads any table with a Title heading, like spreadsheet rows copied with their headings. Null
  * when there's no Title column, so the text can be read another way.
  */
-export function readTable(text: string): Imported | null {
+export function readTable(source: string): Imported | null {
+  // Spreadsheet apps can start a CSV with a byte-order mark, which would hide the first column's name.
+  const text = source.replace(/^\uFEFF/, "");
   const firstLine = text.slice(0, text.search(/\r?\n|$/));
   const [header, ...body] = parseDelimited(text, firstLine.includes("\t") ? "\t" : ",");
   const column = (name: string) => header?.findIndex((h) => h.trim().toLowerCase() === name) ?? -1;

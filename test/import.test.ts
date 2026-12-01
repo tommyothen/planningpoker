@@ -27,6 +27,10 @@ describe("readTable", () => {
     });
   });
 
+  it("reads a file that starts with a byte-order mark", () => {
+    expect(readTable("\uFEFFTitle,IID\nSign in,3")?.stories).toEqual([{ title: "#3 Sign in", sprint: null }]);
+  });
+
   it("gives up on text without a title column, so it can be read as plain lines", () => {
     expect(readTable("Sign in, then sign out\nReset password")).toBeNull();
   });

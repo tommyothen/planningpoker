@@ -40,6 +40,37 @@ export function settleHosts(
   return longest ? [longest.id] : null;
 }
 
+/**
+ * Starts the grace period for anyone marked here without a socket. That happens when the room
+ * restarts (a deploy) and their connection never says goodbye; left alone, a host who never came back
+ * would block the hand-over for good. Null when nobody's affected.
+ */
+export function markGone(present: Record<string, Presence>, online: ReadonlySet<string>, now: number): Record<string, Presence> | null {
+  const gone = Object.entries(present).filter(([id, p]) => p.away === null && !online.has(id));
+  if (gone.length === 0) return null;
+  return { ...present, ...Object.fromEntries(gone.map(([id, p]) => [id, { ...p, away: now }])) };
+}
+
+/**
+ * Moves someone's hosting and place in the room to their new id, when they sign in or out mid-room.
+ * Whoever had been here longer sets how long they've been here. Null when they had neither.
+ */
+export function moveHost(
+  hosts: readonly string[],
+  present: Record<string, Presence>,
+  from: string,
+  to: string,
+): { hosts: string[]; present: Record<string, Presence> } | null {
+  const was = present[from];
+  if (!hosts.includes(from) && !was) return null;
+  const { [from]: _, ...rest } = present;
+  const now = rest[to];
+  return {
+    hosts: hosts.includes(from) ? [...new Set(hosts.map((h) => (h === from ? to : h)))] : [...hosts],
+    present: was ? { ...rest, [to]: { since: Math.min(was.since, now?.since ?? Infinity), away: null } } : rest,
+  };
+}
+
 /** Hands hosting to someone, or takes it away. Null when nothing changes. */
 export function setHost(hosts: readonly string[], id: string, on: boolean): string[] | null {
   if (hosts.includes(id) === on) return null;

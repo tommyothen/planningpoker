@@ -139,7 +139,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <Link href="/" aria-label="Planning Poker home" className="-m-2 flex items-center gap-2 rounded-lg p-2">
       <Mark />
-      <span className={cn("font-card text-[19px] font-semibold tracking-tight", compact && "max-lg:hidden")}>Planning Poker</span>
+      <span className={cn("whitespace-nowrap font-card text-[19px] font-semibold tracking-tight", compact && "max-lg:hidden")}>Planning Poker</span>
     </Link>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expireAway, HOST_GRACE_MS, setHost, settleHosts, type Presence } from "../src/worker/hosts.ts";
+import { expireAway, HOST_GRACE_MS, markGone, moveHost, setHost, settleHosts, type Presence } from "../src/worker/hosts.ts";
 
 const here = (since: number): Presence => ({ since, away: null });
 
@@ -34,5 +34,19 @@ describe("setHost", () => {
     expect(setHost(["alice"], "bob", true)).toEqual(["alice", "bob"]);
     expect(setHost(["alice", "bob"], "alice", false)).toEqual(["bob"]);
     expect(setHost(["alice"], "alice", true)).toBeNull();
+  });
+});
+
+describe("markGone", () => {
+  it("starts the grace period for anyone marked here with no connection, after a restart", () => {
+    expect(markGone({ alice: here(1), bob: here(2) }, new Set(["bob"]), 500)).toEqual({ alice: { since: 1, away: 500 }, bob: here(2) });
+    expect(markGone({ bob: here(2) }, new Set(["bob"]), 500)).toBeNull();
+  });
+});
+
+describe("moveHost", () => {
+  it("carries hosting and time here over to someone's new id when they sign in", () => {
+    expect(moveHost(["guest"], { guest: here(5), bob: here(9) }, "guest", "user_1")).toEqual({ hosts: ["user_1"], present: { bob: here(9), user_1: here(5) } });
+    expect(moveHost(["alice"], { bob: here(9) }, "guest", "user_1")).toBeNull();
   });
 });

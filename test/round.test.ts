@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BUILT_IN_DECKS } from "../src/shared/protocol.ts";
-import { applyAction, newRound, playerViews, syncSeat, type Round, type Seat } from "../src/worker/round.ts";
+import { applyAction, moveSeat, newRound, playerViews, syncSeat, type Round, type Seat } from "../src/worker/round.ts";
 
 const nobodyHosts = () => false;
 
@@ -79,5 +79,15 @@ describe("joining after a reveal", () => {
     const views = playerViews(revealed, [alice, bob, seat("cat")], nobodyHosts);
     expect(views.map((p) => [p.id, p.late])).toEqual([["alice", false], ["bob", false], ["cat", true]]);
     expect(apply(revealed, alice, { type: "reset" }).dealt).toEqual([]);
+  });
+});
+
+describe("moveSeat", () => {
+  it("moves a vote to the player's new id, and keeps one already cast there", () => {
+    const voted = apply(newRound(), alice, { type: "vote", card: "5" });
+    expect(moveSeat(voted, "alice", "user_1")?.votes).toEqual({ user_1: { name: "alice", avatar: null, card: "5" } });
+    const both = apply(voted, seat("user_1"), { type: "vote", card: "8" });
+    expect(moveSeat(both, "alice", "user_1")?.votes).toEqual({ user_1: { name: "user_1", avatar: null, card: "8" } });
+    expect(moveSeat(newRound(), "alice", "user_1")).toBeNull();
   });
 });

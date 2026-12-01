@@ -91,6 +91,17 @@ export function syncSeat(round: Round, seat: Seat): Round | null {
 }
 
 /**
+ * Moves a vote to the player's new id when they sign in or out mid-round, so it isn't left behind
+ * as an offline player. A vote already cast under the new id wins. Null when there's nothing to move.
+ */
+export function moveSeat(round: Round, from: string, to: string): Round | null {
+  const { [from]: vote, ...others } = round.votes;
+  const dealt = round.dealt?.map((id) => (id === from ? to : id));
+  if (!vote && !round.dealt?.includes(from)) return null;
+  return { ...round, votes: vote && !others[to] ? { ...others, [to]: vote } : others, dealt: dealt && [...new Set(dealt)] };
+}
+
+/**
  * Everyone in the room: connected seats (one per player, however many tabs)
  * plus anyone who voted this round and dropped off. Sorted by name so the
  * table doesn't reshuffle when someone reconnects.

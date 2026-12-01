@@ -92,7 +92,7 @@ function KeepRoom({ room }: { room: RoomView }) {
   if (account.status === "off" || account.status === "loading") return null;
   if (room.signedIn) return <button type="button" className={cn(button, "hidden lg:inline-flex")} onClick={keepRoom}>Keep room</button>;
   return (
-    <button type="button" className="hidden h-9 items-center px-1 text-sm font-medium text-link underline decoration-link/75 underline-offset-4 hover:decoration-link lg:inline-flex" onClick={account.signIn}>
+    <button type="button" className="hidden h-9 items-center whitespace-nowrap px-1 text-sm font-medium text-link underline decoration-link/75 underline-offset-4 hover:decoration-link lg:inline-flex" onClick={account.signIn}>
       Sign in to keep room
     </button>
   );

@@ -62,7 +62,7 @@ export function StoriesPanel({ room, code, onClose }: { room: RoomView; code: st
             </Section>
           )}
           {host ? (
-            <AddStory space={STORY_LIMITS.count - room.stories.length} />
+            <AddStory space={STORY_LIMITS.count - room.stories.length} existing={room.stories} />
           ) : (
             room.stories.length > 0 && hosting && (
               <p className="mt-4 flex gap-2 rounded-lg bg-paper/60 px-3 py-2.5 text-[13px] text-mut">
@@ -339,16 +339,26 @@ const add = (titles: string[]) => addStories(titles.filter(Boolean).map((title) 
  * just their key and title. GitLab's CSV export (pasted or imported as a file) is shown first, so a
  * host can pick the sprint before anything's added.
  */
-function AddStory({ space }: { space: number }) {
+function AddStory({ space, existing }: { space: number; existing: Story[] }) {
   const [text, setText] = useState("");
-  const [found, setFound] = useState<(Imported & { from: string }) | null>(null);
+  const [found, setFound] = useState<Found | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const preview = (from: string, table: string) => {
     const read = readTable(table);
     if (!read?.stories.length) return false;
-    setFound({ ...read, from });
+    // Importing the same export again shouldn't double the list: stories already in it (by link, or title without one) stay out.
+    const links = new Set(existing.map((s) => s.url));
+    const titles = new Set(existing.map((s) => s.title));
+    const fresh = read.stories.filter((s) => !(s.url ? links.has(s.url) : titles.has(s.title)));
+    setFound({ ...read, stories: fresh, already: read.stories.length - fresh.length, from });
     setProblem(null);
     return true;
+  };
+  /** Adds pasted or typed titles, saying so when some won't fit. */
+  const addFitting = (titles: string[]) => {
+    const kept = titles.filter(Boolean);
+    add(kept);
+    setProblem(kept.length > space ? `Only the first ${space} fitted, as a room holds ${STORY_LIMITS.count} stories.` : null);
   };
 
   if (space <= 0) return <p className="mt-4 text-[13px] text-mut">That's the most stories a room can hold ({STORY_LIMITS.count}). Remove some to add more.</p>;
@@ -369,7 +379,7 @@ function AddStory({ space }: { space: number }) {
       className="mt-4"
       onSubmit={(event) => {
         event.preventDefault();
-        add([tidy(text)]);
+        addFitting([tidy(text)]);
         setText("");
       }}
     >
@@ -383,7 +393,7 @@ function AddStory({ space }: { space: number }) {
             if (!pasted.includes("\n")) return;
             event.preventDefault();
             if (preview("what you pasted", pasted)) return;
-            add(pasted.includes("\t") ? readRows(pasted) : pasted.split(/\r?\n/).map(tidy));
+            addFitting(pasted.includes("\t") ? readRows(pasted) : pasted.split(/\r?\n/).map(tidy));
           }}
           className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-mut"
         />
@@ -415,8 +425,11 @@ const NO_SPRINT = "-";
 const sprintValue = (sprint: string | null) => (sprint === null ? NO_SPRINT : `=${sprint}`);
 
 /** What an import found, checked before it's added: which sprint to take, and the stories that brings. */
+/** What an import found: the stories not already in the list, and where they came from. */
+type Found = Imported & { from: string; already: number };
+
 function ImportPreview({ found, space, onAdd, onCancel }: {
-  found: Imported & { from: string }; space: number; onAdd: (stories: ImportedStory[]) => void; onCancel: () => void;
+  found: Found; space: number; onAdd: (stories: ImportedStory[]) => void; onCancel: () => void;
 }) {
   const [sprint, setSprint] = useState(EVERY_SPRINT);
   const sprints = [...new Set(found.stories.map((s) => s.sprint))];
@@ -428,8 +441,13 @@ function ImportPreview({ found, space, onAdd, onCancel }: {
       <div>
         <p className="truncate text-[15px] font-semibold">Import from {found.from}</p>
         <p className="text-[13px] text-mut">
-          {found.stories.length} {found.stories.length === 1 ? "story" : "stories"}
-          {found.skipped > 0 && `, leaving out ${found.skipped} closed`}
+          {found.stories.length === 0 && found.already > 0 ? `Nothing new: all ${found.already} are already in the list` : (
+            <>
+              {found.stories.length} {found.stories.length === 1 ? "story" : "stories"}
+              {found.skipped > 0 && `, leaving out ${found.skipped} closed`}
+              {found.already > 0 && `${found.skipped > 0 ? " and" : ", leaving out"} ${found.already} already in the list`}
+            </>
+          )}
         </p>
       </div>
       {sprints.length > 1 && (

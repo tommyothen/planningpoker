@@ -3,8 +3,8 @@ import { type } from "arktype";
 import { parseClientMessage, type ValidClientMessage } from "../shared/messages.ts";
 import { CLOSE_REFUSED, type RecordRound, type RoomRecord, type ServerMessage, type Story } from "../shared/protocol.ts";
 import { verifyAccount } from "./auth.ts";
-import { expireAway, HOST_GRACE_MS, setHost, settleHosts, type Presence } from "./hosts.ts";
-import { applyAction, newRound, playerViews, syncSeat, type Round, type RoundAction, type Seat } from "./round.ts";
+import { expireAway, HOST_GRACE_MS, markGone, moveHost, setHost, settleHosts, type Presence } from "./hosts.ts";
+import { applyAction, moveSeat, newRound, playerViews, syncSeat, type Round, type RoundAction, type Seat } from "./round.ts";
 import { markSeen, type SeenKind } from "./stats.ts";
 import { applyStoryAction, type StoryAction, type Table } from "./stories.ts";
 
@@ -100,7 +100,7 @@ export class PokerRoom extends DurableObject<Env> {
       case "throw":
         return this.#throw(ws, seat, msg);
       case "leave":
-        return this.#leave(seat);
+        return this.#leave(ws, seat);
       case "host":
         return this.#host(ws, seat, msg);
       case "story-body":
@@ -207,8 +207,19 @@ export class PokerRoom extends DurableObject<Env> {
       spectator: msg.spectator,
       account: account !== null,
     };
+    // Signing in or out on a socket that had joined changes who it is: bring their vote and hosting along.
+    const previous = this.#seat(ws);
     ws.serializeAttachment(seat);
     this.#seats.set(ws, seat);
+    if (previous && previous.id !== seat.id && !this.#joined().some((j) => j.seat.id === previous.id)) {
+      const round = moveSeat(this.#round(), previous.id, seat.id);
+      if (round) this.#saveRound(round);
+      const moved = moveHost(this.#hosts(), this.#present(), previous.id, seat.id);
+      if (moved) {
+        this.ctx.storage.kv.put("hosts", moved.hosts);
+        this.ctx.storage.kv.put("present", moved.present);
+      }
+    }
 
     // New arrivals start the clock on how long they've been here. Coming back within the grace period keeps it.
     const present = this.#present();
@@ -296,7 +307,9 @@ export class PokerRoom extends DurableObject<Env> {
   }
 
   /** Leaving on purpose: no grace period, so if they were the last host it passes on straight away. */
-  #leave(seat: Seat): void {
+  #leave(ws: WebSocket, seat: Seat): void {
+    // Still here in another tab, so this is just one tab closing; the grace period covers the rest.
+    if (this.#joined(ws).some((j) => j.seat.id === seat.id)) return;
     const { [seat.id]: _, ...present } = this.#present();
     this.ctx.storage.kv.put("present", present);
     const hosts = setHost(this.#hosts(), seat.id, false);
@@ -371,6 +384,11 @@ export class PokerRoom extends DurableObject<Env> {
   /** Hands hosting on if nobody here has it. */
   #settleHosts(): void {
     const online = new Set(this.#joined().map((j) => j.seat.id));
+    const gone = markGone(this.#present(), online, Date.now());
+    if (gone) {
+      this.ctx.storage.kv.put("present", gone);
+      this.ctx.waitUntil(this.#schedule());
+    }
     const hosts = settleHosts(this.#hosts(), this.#owner()?.id, this.#present(), online);
     if (hosts) this.ctx.storage.kv.put("hosts", hosts);
   }

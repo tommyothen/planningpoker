@@ -407,7 +407,7 @@ function Headline({ summary }: { summary: Summary }) {
     verdict.kind === "agreed" ? [null, verdict.card, verdict.count === verdict.votes ? `Snap! All ${votes} agreed` : `${verdict.count} of ${verdict.votes} agreed`]
     : verdict.kind === "most" ? ["Most picked", verdict.card, `${countOf(verdict.card)} of ${votes} votes`]
     // A wide split would run off a phone, so past three ways it just says how many.
-    : verdict.kind === "split" ? ["Split vote", verdict.cards.length > 3 ? `${verdict.cards.length} ways` : verdict.cards.join(" / "), `${countOf(verdict.cards[0] ?? "")} votes each`]
+    : verdict.kind === "split" ? ["Split vote", verdict.cards.length > 3 ? `${verdict.cards.length} ways` : verdict.cards.join(" / "), `${countOf(verdict.cards[0] ?? "")} ${countOf(verdict.cards[0] ?? "") === 1 ? "vote" : "votes"} each`]
     : verdict.kind === "single" ? ["Only estimate", verdict.card, "1 vote"]
     : [null, "?", "no estimates"];
   const agreed = verdict.kind === "agreed";

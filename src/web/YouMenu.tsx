@@ -31,7 +31,7 @@ export function YouMenu() {
         )}
       >
         <Avatar name={shown || "?"} image={account.user?.imageUrl ?? null} size={26} />
-        <span className="max-w-[11rem] truncate max-lg:hidden">{shown}</span>
+        <span className="max-w-[8rem] truncate max-lg:hidden">{shown}</span>
         {/* Guests and accounts look alike otherwise, and only one of them keeps rooms. */}
         {account.status === "signedOut" && <span className="rounded bg-sand px-1.5 py-0.5 text-xs font-medium text-mut max-lg:hidden">Guest</span>}
         <span className="max-sm:hidden"><ChevronIcon /></span>
