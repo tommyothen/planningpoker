@@ -35,13 +35,16 @@ export interface Round {
    * joins after the reveal. Empty while voting. Optional because rounds stored before it existed lack it.
    */
   dealt?: string[];
+  /** The story from the list being estimated, whose title is the topic. Null for a typed-in topic. */
+  story: string | null;
 }
 
 export function newRound(deck: Deck = DEFAULT_DECK): Round {
-  return { deck, topic: "", revealed: false, number: 1, votes: {}, dealt: [] };
+  return { deck, topic: "", revealed: false, number: 1, votes: {}, dealt: [], story: null };
 }
 
-export type RoundAction = Extract<ValidClientMessage, { type: "vote" | "reveal" | "reset" | "topic" | "deck" }>;
+/** What anyone at the table can do. The topic and story list belong to hosts (see stories.ts). */
+export type RoundAction = Extract<ValidClientMessage, { type: "vote" | "reveal" | "reset" | "deck" }>;
 
 /** Applies one player's action. Returns null when it changes nothing or isn't allowed. */
 export function applyAction(round: Round, seat: Seat, action: RoundAction): Round | null {
@@ -60,8 +63,6 @@ export function applyAction(round: Round, seat: Seat, action: RoundAction): Roun
       return !round.revealed && Object.keys(round.votes).length === 0
         ? null
         : { ...round, revealed: false, votes: {}, number: round.number + 1, dealt: [] };
-    case "topic":
-      return action.topic === round.topic ? null : { ...round, topic: action.topic };
     case "deck": {
       // Custom decks are an account perk.
       if (!seat.account && !isBuiltInDeck(action.deck)) return null;
@@ -94,11 +95,11 @@ export function syncSeat(round: Round, seat: Seat): Round | null {
  * plus anyone who voted this round and dropped off. Sorted by name so the
  * table doesn't reshuffle when someone reconnects.
  */
-export function playerViews(round: Round, seats: Iterable<Seat>): PlayerView[] {
+export function playerViews(round: Round, seats: Iterable<Seat>, isHost: (id: string) => boolean): PlayerView[] {
   const players = new Map<string, PlayerView>();
   const dealt = new Set(round.dealt ?? []);
   const view = (id: string, name: string, avatar: string | null, spectator: boolean, online: boolean): PlayerView => ({
-    id, name, avatar, spectator, online,
+    id, name, avatar, spectator, online, host: isHost(id),
     voted: Object.hasOwn(round.votes, id),
     card: round.revealed ? round.votes[id]?.card ?? null : null,
     // Rounds revealed before `dealt` existed count everyone, as they used to.

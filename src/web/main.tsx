@@ -4,6 +4,7 @@ import { parseRoomCode } from "../shared/protocol.ts";
 import { useAccount } from "./account.ts";
 import { clearDecks, loadDecks } from "./decks.ts";
 import { Home } from "./Home.tsx";
+import { RecordPage } from "./Record.tsx";
 import { Room } from "./room/Room.tsx";
 import { navigate, usePath } from "./router.ts";
 import { Link } from "./ui.tsx";
@@ -21,16 +22,19 @@ function slugOf(path: string): string {
   }
 }
 
-/** "/" is home; any other path is a room code (lowercased), or not found. */
+/** "/" is home, "/<code>" a room (lowercased) and "/<code>/record" its history; anything else is not found. */
 function Page() {
   const slug = slugOf(usePath());
-  const code = slug ? parseRoomCode(slug) : null;
+  const [head = "", page, ...rest] = slug.split("/");
+  const code = head ? parseRoomCode(head) : null;
+  const record = page === "record" && rest.length === 0;
   useEffect(() => {
-    if (code && code !== slug) navigate(`/${code}`, true);
-  }, [code, slug]);
+    if (code && code !== head) navigate(`/${code}${record ? "/record" : ""}`, true);
+  }, [code, head, record]);
 
   if (!slug) return <Home />;
-  if (code) return <Room key={code} code={code} />;
+  if (code && record) return <RecordPage key={code} code={code} />;
+  if (code && page === undefined) return <Room key={code} code={code} />;
   return (
     <main className="mx-auto mt-24 flex max-w-sm flex-col items-center gap-3 px-4 text-center">
       <p>That isn't a room code. Codes are 3 to 32 lowercase letters, numbers or dashes.</p>

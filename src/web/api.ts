@@ -1,4 +1,4 @@
-import type { Deck, KeptRoom, SavedDeck } from "../shared/protocol.ts";
+import type { Deck, KeptRoom, RoomRecord, SavedDeck } from "../shared/protocol.ts";
 import { getToken } from "./store.ts";
 
 /** Calls the account API with the current Clerk token. Throws with the server's message on failure. */
@@ -27,3 +27,10 @@ export const savedDecks = (): Promise<SavedDeck[]> => request("/decks").then((r)
 export const saveDeck = (deck: Deck): Promise<SavedDeck> => request("/decks", { method: "POST", body: deck }).then((r) => r.json());
 export const updateDeck = (id: string, deck: Deck): Promise<SavedDeck> => request(`/decks/${id}`, { method: "PUT", body: deck }).then((r) => r.json());
 export const deleteDeck = (id: string) => request(`/decks/${id}`, { method: "DELETE" }).then(done);
+
+/** A room's record. Public like the room, so it needs no token. */
+export async function roomRecord(code: string): Promise<RoomRecord> {
+  const res = await fetch(`/api/record/${code}`);
+  if (!res.ok) throw new Error(`Couldn't load this room's history (${res.status}).`);
+  return res.json();
+}

@@ -1,7 +1,7 @@
 import { type } from "arktype";
 import { Hono } from "hono";
 import { deck, displayName } from "../shared/messages.ts";
-import { newRoomCode, parseRoomCode, type KeptRoom, type SavedDeck } from "../shared/protocol.ts";
+import { newRoomCode, parseRoomCode, type KeptRoom, type RoomRecord, type SavedDeck } from "../shared/protocol.ts";
 import { bearer, verifyAccount, type Account } from "./auth.ts";
 
 export { PokerRoom } from "./room.ts";
@@ -17,6 +17,15 @@ app.get("/ws/:code", async (c) => {
   if (!code) return c.text("Not a room code", 400);
   if (c.req.header("Upgrade") !== "websocket") return c.text("Expected a WebSocket upgrade", 426);
   return c.env.ROOM.getByName(code).fetch(c.req.raw);
+});
+
+/** A room's record: every revealed round. Public, like the room itself: anyone with the code can read it. */
+app.get("/api/record/:code", async (c) => {
+  const code = parseRoomCode(c.req.param("code"));
+  if (!code) return c.json({ error: "not_found" }, 404);
+  c.header("Cache-Control", "no-store");
+  const record = await c.env.ROOM.getByName(code).record();
+  return c.json({ code, ...record } satisfies RoomRecord);
 });
 
 // ---------------------------------------------------------------------------
@@ -54,7 +63,7 @@ api.post("/rooms", async (c) => {
   return c.json({ code }, 201);
 });
 
-/** Stops keeping a room. It then cleans itself up a day after it empties. */
+/** Stops keeping a room. The room and its record stay; it just leaves your list. */
 api.delete("/rooms/:code", async (c) => {
   const code = parseRoomCode(c.req.param("code"));
   if (!code) return c.json({ error: "not_found" }, 404);

@@ -39,7 +39,7 @@ test("two players vote, reveal and start a new round", async ({ page, browser })
   await expect(bob.getByRole("status", { name: "0 of 2 voted" }).locator("visible=true")).toBeVisible();
 });
 
-test("the topic is shared", async ({ page, browser }) => {
+test("the host sets the topic and everyone else reads it", async ({ page, browser }) => {
   await page.goto(`/topic-${test.info().project.name}-${Date.now().toString(36)}`);
   await page.getByLabel("Your name").fill("Alice");
   await page.getByRole("button", { name: "Join" }).click();
@@ -47,5 +47,35 @@ test("the topic is shared", async ({ page, browser }) => {
 
   await page.getByLabel("Topic").fill("PROJ-142 Export rounds as CSV");
   await page.getByLabel("Topic").press("Enter");
-  await expect(bob.getByLabel("Topic")).toHaveValue("PROJ-142 Export rounds as CSV");
+  await expect(bob.getByRole("heading", { name: "PROJ-142 Export rounds as CSV" })).toBeVisible();
+  await expect(bob.getByLabel("Topic")).toHaveCount(0);
+});
+
+test("stories are dealt in turn, and the record keeps their estimates", async ({ page, browser }) => {
+  await page.goto(`/stories-${test.info().project.name}-${Date.now().toString(36)}`);
+  await page.getByLabel("Your name").fill("Alice");
+  await page.getByRole("button", { name: "Join" }).click();
+  const bob = await join(browser, page.url(), "Bob");
+
+  await page.getByRole("button", { name: "Stories", exact: true }).click();
+  for (const title of ["PROJ-1 Sign in", "PROJ-2 Sign out"]) {
+    await page.getByLabel("Add a story").fill(title);
+    await page.getByLabel("Add a story").press("Enter");
+  }
+  await expect(bob.getByRole("heading", { name: "PROJ-1 Sign in" })).toBeVisible();
+  await page.getByRole("button", { name: "Close stories" }).click();
+
+  await hand(page).getByRole("button", { name: "5", exact: true }).click();
+  await hand(bob).getByRole("button", { name: "5", exact: true }).click();
+  await bob.getByRole("button", { name: /Reveal all/ }).locator("visible=true").click();
+  await expect(bob.getByText("Waiting for Alice to move on").locator("visible=true")).toBeVisible();
+  await expect(bob.getByRole("button", { name: "Next story" }).locator("visible=true")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Next story" }).locator("visible=true").click();
+  await expect(bob.getByRole("heading", { name: "PROJ-2 Sign out" })).toBeVisible();
+  await bob.getByRole("button", { name: "Stories", exact: true }).click();
+  await expect(bob.getByRole("img", { name: "Estimated at 5" })).toBeVisible();
+
+  await bob.goto(`${page.url()}/record`);
+  await expect(bob.getByRole("listitem").filter({ hasText: "Sign in" })).toContainText("All 2 agreed");
 });

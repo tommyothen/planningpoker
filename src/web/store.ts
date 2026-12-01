@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { ClientMessage } from "../shared/messages.ts";
-import { CLOSE_REFUSED, type Deck, type HistoryRound, type RoomView, type ServerMessage } from "../shared/protocol.ts";
+import { CLOSE_REFUSED, type Deck, type RoomView, type ServerMessage, type Throwable } from "../shared/protocol.ts";
 import { saveName, saveSpectator, savedName, savedSpectator, secret } from "./identity.ts";
 
 export type Status = "idle" | "connecting" | "open" | "reconnecting" | "refused";
@@ -9,8 +9,6 @@ interface RoomState {
   code: string | null;
   status: Status;
   room: RoomView | null;
-  /** Past rounds, once asked for. Signed-in players only. */
-  history: HistoryRound[] | null;
   /** Who's at the table, sent on connect so the join screen can say. */
   lobby: { names: string[]; topic: string } | null;
   /** Last error from the server, shown until the next state arrives. */
@@ -23,7 +21,6 @@ export const useRoom = create<RoomState>(() => ({
   code: null,
   status: "idle",
   room: null,
-  history: null,
   lobby: null,
   error: null,
   name: savedName(),
@@ -46,6 +43,17 @@ let heartbeat: ReturnType<typeof setInterval> | undefined;
 let lastHeard = 0;
 let tokenSource: () => Promise<string | null> = async () => null;
 
+export type Throw = Extract<ServerMessage, { type: "throw" }>;
+const throwListeners = new Set<(t: Throw) => void>();
+
+/** Calls `listener` for every throw in the room. Returns the unsubscribe. */
+export function onThrow(listener: (t: Throw) => void): () => void {
+  throwListeners.add(listener);
+  return () => {
+    throwListeners.delete(listener);
+  };
+}
+
 /** Clerk hands its token getter here when someone signs in or out; the socket rejoins as them. */
 export function setTokenSource(source: () => Promise<string | null>): void {
   tokenSource = source;
@@ -59,7 +67,7 @@ export function getToken(): Promise<string | null> {
 export function enterRoom(code: string): void {
   if (useRoom.getState().code === code && socket) return;
   leaveRoom();
-  useRoom.setState({ code, status: "connecting", room: null, history: null, lobby: null, error: null });
+  useRoom.setState({ code, status: "connecting", room: null, lobby: null, error: null });
   connect();
 }
 
@@ -70,7 +78,7 @@ export function leaveRoom(): void {
   socket = null;
   old?.close(1000);
   attempts = 0;
-  useRoom.setState({ code: null, status: "idle", room: null, history: null, lobby: null, error: null });
+  useRoom.setState({ code: null, status: "idle", room: null, lobby: null, error: null });
 }
 
 function connect(): void {
@@ -98,8 +106,8 @@ function connect(): void {
       case "state":
         useRoom.setState({ room: msg.room, status: "open", error: null });
         break;
-      case "history":
-        useRoom.setState({ history: msg.rounds });
+      case "throw":
+        for (const listener of throwListeners) listener(msg);
         break;
       case "lobby":
         useRoom.setState({ lobby: { names: msg.names, topic: msg.topic } });
@@ -171,4 +179,22 @@ export const reset = () => send({ type: "reset" });
 export const setTopic = (topic: string) => send({ type: "topic", topic });
 export const setDeck = (deck: Deck) => send({ type: "deck", deck: { name: deck.name, cards: [...deck.cards] } });
 export const keepRoom = () => send({ type: "claim" });
-export const loadHistory = () => send({ type: "history" });
+
+// Hosts only: the server refuses these from anyone else.
+/** After a reveal: saves the result to the story and deals the next one. */
+export const next = () => send({ type: "next" });
+export const addStories = (titles: string[]) => send({ type: "stories-add", titles });
+export const editStory = (id: string, title: string) => send({ type: "story-edit", id, title });
+export const removeStory = (id: string) => send({ type: "story-remove", id });
+/** Puts a story just before another, or last when `before` is null. */
+export const moveStory = (id: string, before: string | null) => send({ type: "story-move", id, before });
+export const estimateStory = (id: string, estimate: string | null) => send({ type: "story-estimate", id, estimate });
+export const setHost = (id: string, on: boolean) => send({ type: "host", id, on });
+
+export const throwAt = (to: string, emoji: Throwable) => send({ type: "throw", to, emoji });
+
+/** Leaves on purpose, so hosting passes on now, then shuts the socket. */
+export function leave(): void {
+  send({ type: "leave" });
+  leaveRoom();
+}

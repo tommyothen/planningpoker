@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useAccount } from "./account.ts";
-import { keepRoom, setName, setSpectator, useRoom } from "./store.ts";
+import { navigate } from "./router.ts";
+import { keepRoom, leave, setName, setSpectator, useRoom } from "./store.ts";
 import { Avatar, ChevronIcon, cn, field, menuItem, popover, TickIcon, usePopover } from "./ui.tsx";
 
 /** Your avatar, opening your name, the watching switch and account actions. */
@@ -32,7 +33,7 @@ export function YouMenu() {
         <span className="max-w-[11rem] truncate max-lg:hidden">{shown}</span>
         {/* Guests and accounts look alike otherwise, and only one of them keeps rooms. */}
         {account.status === "signedOut" && <span className="rounded bg-sand px-1.5 py-0.5 text-xs font-medium text-[#4a4036] max-lg:hidden">Guest</span>}
-        <ChevronIcon />
+        <span className="max-sm:hidden"><ChevronIcon /></span>
       </button>
       {open && (
         <div className={cn(popover, "right-0 w-64")}>
@@ -59,6 +60,20 @@ export function YouMenu() {
               ) : (
                 <button type="button" className={menuItem} onClick={room.signedIn ? keepRoom : account.signIn}>{room.signedIn ? "Keep room" : "Sign in to keep room"}</button>
               )}
+            </div>
+          )}
+          {/* Leaving on purpose hands hosting on straight away; just closing the tab waits a couple of minutes first. */}
+          {room && (
+            <div className="border-t border-line pt-1.5">
+              <button
+                type="button" className={menuItem}
+                onClick={() => {
+                  leave();
+                  navigate("/");
+                }}
+              >
+                Leave room
+              </button>
             </div>
           )}
           {account.status === "signedIn" && (

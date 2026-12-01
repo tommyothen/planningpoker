@@ -72,10 +72,10 @@ export function Home() {
         <div className="flex flex-col gap-7">
           <div className="flex flex-col gap-3">
             <h1 className={cn("font-card font-semibold leading-[1.1] tracking-tight text-balance", signedIn ? "text-[32px] md:text-[40px]" : "text-[36px] md:text-[52px]")}>
-              {signedIn ? "Back for another round?" : "Planning poker without the faff"}
+              {signedIn ? "Back for another round?" : "Free planning poker for your team"}
             </h1>
             <p className="text-[17px] text-balance text-mut">
-              {signedIn ? "Open a room, share the link and vote from any device." : "Free, no sign-up. Open a room, share the link and vote from any device."}
+              {signedIn ? "Open a room, share the link and vote from any device." : "No sign-up. Open a room, share the link and vote from any device."}
             </p>
           </div>
 
@@ -103,7 +103,7 @@ export function Home() {
           {account.status === "signedOut" && (
             <p className="text-sm text-balance text-mut">
               <button type="button" className="-my-3 py-3 font-medium text-felt underline decoration-felt/75 underline-offset-2 hover:decoration-felt" onClick={account.signIn}>Sign in</button>{" "}
-              to keep rooms, save decks and export history.
+              to keep rooms and save decks.
             </p>
           )}
 

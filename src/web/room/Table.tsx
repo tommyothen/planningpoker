@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import type { PlayerView, RoomView } from "../../shared/protocol.ts";
-import { numeric, summarise, type Summary } from "../../shared/summary.ts";
+import { numeric, settledOn, summarise, type Summary } from "../../shared/summary.ts";
 import { formatAverage } from "../format.ts";
-import { reset, reveal, setTopic } from "../store.ts";
-import { Avatar, CardFace, cn, EyeIcon, LinkIcon, primaryButton, TickIcon, useCopyLink } from "../ui.tsx";
+import { next, reset, reveal } from "../store.ts";
+import { Avatar, CardFace, cn, CrownIcon, EyeIcon, LinkIcon, primaryButton, TickIcon, useCopyLink } from "../ui.tsx";
+import { amHost, hostNames } from "./roles.ts";
+import { SeatMenu } from "./Throws.tsx";
 import { editNextTopic } from "./Topic.tsx";
 
 /**
@@ -152,29 +154,40 @@ function Seat({ player, name, room, top, order, width, highlight, tag, lift }: {
 }) {
   const you = player.id === room.you;
   const note = seatNote(player, room.revealed, you);
+  const noted = note || player.host;
   // The name sits next to the felt on both rows and any note goes on the outside, so every name in a
   // row is the same short distance from its card. The block keeps its height with or without a note.
   const label = (
     <div className={cn("flex h-10 max-w-full flex-col items-center", top ? "justify-end" : "justify-start")}>
-      {note && top && <Note note={note} online={player.online} />}
+      {noted && top && <Note note={note} host={player.host} online={player.online} />}
       <span className="flex h-6 max-w-full items-center gap-2 text-[15px]">
         <Avatar name={player.name} image={player.avatar} size={24} ring={you} offline={!player.online} />
         <span title={player.name} className={cn("truncate", you && "font-semibold")}>{name}</span>
       </span>
-      {note && !top && <Note note={note} online={player.online} />}
+      {noted && !top && <Note note={note} host={player.host} online={player.online} />}
     </div>
   );
   const slot = <Slot player={player} revealed={room.revealed} order={order} highlight={highlight} tag={tag} lift={lift} mine={you ? room.mine : undefined} size="table" />;
   return (
-    <div style={{ width }} className="flex flex-col items-center gap-6">
-      {top ? <>{label}{slot}</> : <>{slot}{label}</>}
-    </div>
+    <SeatMenu player={player} room={room} above={!top} className="flex flex-col items-center">
+      <div style={{ width }} className="flex flex-col items-center gap-6">
+        {top ? <>{label}{slot}</> : <>{slot}{label}</>}
+      </div>
+    </SeatMenu>
   );
 }
 
-/** A seat's note on the cream round the desktop table; offline in a warm brown so it reads apart from "Waiting". */
-function Note({ note, online }: { note: string; online: boolean }) {
-  return <span className={cn("whitespace-nowrap text-sm leading-4", online ? "text-mut" : "font-medium text-[#7a4a1d]")}>{note}</span>;
+/**
+ * A seat's note on the cream round the desktop table: a crown for a host, then what they're up to.
+ * Offline is a warm brown so it reads apart from "Waiting"; hosting alone is the crown's gold-brown.
+ */
+function Note({ note, host, online }: { note: string | null; host: boolean; online: boolean }) {
+  return (
+    <span className={cn("flex items-center gap-1 whitespace-nowrap text-sm leading-4", !online ? "font-medium text-[#7a4a1d]" : note ? "text-mut" : "font-medium text-[#7a5a12]")}>
+      {host && <CrownIcon />}
+      {[host && "Host", note].filter(Boolean).join(" · ")}
+    </span>
+  );
 }
 
 /** Seat cards: on the desktop table, on a phone, and on a phone with a crowd to fit. */
@@ -271,7 +284,7 @@ function Slot({ player, revealed, order, highlight, tag, lift = false, mine, siz
       </div>
     );
   }
-  return <div role="img" aria-label={label}>{body}</div>;
+  return <div role="img" aria-label={label} data-seat={player.id}>{body}</div>;
 }
 
 /** "Eli watching", "Eli and Sam watching" or "3 watching": the same words on a desktop and a phone. */
@@ -470,7 +483,7 @@ export function CompactTable({ room }: { room: RoomView }) {
       <div aria-live="polite" className="relative text-balance">
         {summary ? <Result summary={summary} counts={counts} /> : <Status counts={counts} compact />}
       </div>
-      <FeltActions counts={counts} />
+      <FeltActions counts={counts} room={room} />
       {seated.length > 0 && (
         // The divider runs the width of the table; on your own there's nothing to divide.
         <div className={cn("relative mt-4 pt-4", !counts.alone && "border-t border-white/20")}>
@@ -479,13 +492,16 @@ export function CompactTable({ room }: { room: RoomView }) {
               const you = player.id === room.you;
               const note = seatNote(player, room.revealed, you);
               return (
-                <div key={player.id} style={{ width: seat }} className={cn("flex min-w-0 flex-col items-center", crowded ? "gap-1" : "gap-1.5")}>
-                  <Slot player={player} revealed={room.revealed} order={i} highlight={agreed(player.card)} tag={tagFor(player.card, counts.outliers)} lift={counts.outliers !== null} mine={you ? room.mine : undefined} size={crowded ? "crowd" : "phone"} />
-                  <span className="flex max-w-full flex-col items-center">
-                    <span className={cn("max-w-full truncate text-sm leading-tight", you && "font-semibold")}>{you ? "You" : names.get(player.id)}</span>
-                    {note && <span className={cn("text-[13px]", player.online ? "text-[#e2f0e9]" : "font-medium text-[#fae0be]")}>{note}</span>}
-                  </span>
-                </div>
+                <SeatMenu key={player.id} player={player} room={room} above className="min-w-0">
+                  <div style={{ width: seat }} className={cn("flex min-w-0 flex-col items-center", crowded ? "gap-1" : "gap-1.5")}>
+                    <Slot player={player} revealed={room.revealed} order={i} highlight={agreed(player.card)} tag={tagFor(player.card, counts.outliers)} lift={counts.outliers !== null} mine={you ? room.mine : undefined} size={crowded ? "crowd" : "phone"} />
+                    <span className="flex max-w-full flex-col items-center">
+                      <span className={cn("max-w-full truncate text-sm leading-tight", you && "font-semibold")}>{you ? "You" : names.get(player.id)}</span>
+                      {note && <span className={cn("text-[13px]", player.online ? "text-[#e2f0e9]" : "font-medium text-[#fae0be]")}>{note}</span>}
+                      {player.host && !note && <span className="flex items-center gap-1 text-[13px] font-medium text-[#f3d88a]"><CrownIcon size={12} />Host</span>}
+                    </span>
+                  </div>
+                </SeatMenu>
               );
             })}
           </div>
@@ -512,24 +528,44 @@ function useReveal({ voted, dealt, summary }: Tally) {
   return { confirming, missing, start: () => (missing === 0 ? reveal() : setConfirming(true)), cancel: () => setConfirming(false) };
 }
 
-/** On to the next ticket: clears the votes and the topic, and puts you in the topic ready to type it. */
-function nextRound() {
-  reset();
-  setTopic("");
-  editNextTopic();
+/**
+ * What moving on does, said before anyone presses it: whether it's the next story or a fresh topic,
+ * and what gets saved to the story just played. Non-hosts are told who they're waiting for.
+ */
+function moveOn(room: RoomView, summary: Summary) {
+  const current = room.stories.find((s) => s.id === room.story);
+  const upcoming = room.stories.some((s) => s.doneAt === null && s.id !== room.story);
+  const value = settledOn(summary.verdict);
+  const caption = !amHost(room)
+    ? `Waiting for ${hostNames(room) ?? "a host"} to move on`
+    : !current ? null
+    : value ? `Saves ${value} to this story${upcoming ? ", then deals the next" : ""}`
+    : "No clear winner, so it's saved without an estimate for now";
+  return {
+    host: amHost(room),
+    label: upcoming ? "Next story" : "Next topic",
+    caption,
+    // With no story to deal, the next topic gets typed in, so the cursor goes there.
+    go: () => {
+      next();
+      if (!upcoming) editNextTopic();
+    },
+  };
 }
 
 /**
  * On a phone the round's buttons sit on the felt, right under what they act on: the invite under
  * "Just you so far", and the next topic or another vote under the result, before the seats.
  */
-function FeltActions({ counts }: { counts: Tally }) {
+function FeltActions({ counts, room }: { counts: Tally; room: RoomView }) {
   const { copied, copy } = useCopyLink();
   if (counts.summary) {
+    const step = moveOn(room, counts.summary);
     return (
       <div className="relative mt-4 flex flex-col gap-2">
-        <button type="button" onClick={nextRound} className={feltFilled}>Next topic</button>
+        {step.host && <button type="button" onClick={step.go} className={feltFilled}>{step.label}</button>}
         <button type="button" onClick={reset} className={cn(feltGhost, "w-full")}>Re-vote</button>
+        {step.caption && <p className="text-center text-[13px] text-white/90">{step.caption}</p>}
       </div>
     );
   }
@@ -555,10 +591,14 @@ export function Actions({ room }: { room: RoomView }) {
   const row = "flex w-full flex-col items-center justify-center gap-2 max-md:hidden md:flex-row";
 
   if (summary) {
+    const step = moveOn(room, summary);
     return (
-      <div className={row}>
-        <button type="button" onClick={nextRound} className={primary}>Next topic</button>
-        <button type="button" onClick={reset} className={secondary}>Re-vote</button>
+      <div className="flex flex-col items-center gap-2.5 max-md:hidden">
+        <div className={row}>
+          {step.host && <button type="button" onClick={step.go} className={primary}>{step.label}</button>}
+          <button type="button" onClick={reset} className={secondary}>Re-vote</button>
+        </div>
+        {step.caption && <p className="text-center text-[13px] text-mut">{step.caption}</p>}
       </div>
     );
   }

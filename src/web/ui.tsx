@@ -78,6 +78,28 @@ export const GitHubIcon = () => (
   </svg>
 );
 export const PlusIcon = () => <Icon size={14}><path d="M12 5v14M5 12h14" /></Icon>;
+/** The story list: lines with bullets. */
+export const ListIcon = () => <Icon size={16}><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" /></Icon>;
+export const LockIcon = () => (
+  <Icon size={15}>
+    <rect x="5" y="11" width="14" height="9.5" rx="2" />
+    <path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3" />
+  </Icon>
+);
+/** A host's mark: a small gold crown, filled so it reads at 12px. */
+export const CrownIcon = ({ size = 13 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="flex-none">
+    <path d="M3 8.5l4.5 4L12 5l4.5 7.5L21 8.5 19 19H5z" fill="#d4a12a" stroke="#8a6410" strokeWidth="1.6" strokeLinejoin="round" />
+  </svg>
+);
+/** Six dots: something you can drag. */
+export const GripIcon = () => (
+  <svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true" className="flex-none">
+    <circle cx="2.5" cy="3" r="1.4" /><circle cx="7.5" cy="3" r="1.4" />
+    <circle cx="2.5" cy="8" r="1.4" /><circle cx="7.5" cy="8" r="1.4" />
+    <circle cx="2.5" cy="13" r="1.4" /><circle cx="7.5" cy="13" r="1.4" />
+  </svg>
+);
 export const TrashIcon = () => (
   <Icon size={18}>
     <path d="M4.5 7h15M10 7V5h4v2M6.5 7l1 12h9l1-12M10 11v5M14 11v5" />

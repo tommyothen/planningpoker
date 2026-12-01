@@ -4,10 +4,10 @@ import { useAccount } from "../account.ts";
 import { DeckEditor } from "../DeckEditor.tsx";
 import { useSavedDecks } from "../decks.ts";
 import { keepRoom, setDeck, useRoom } from "../store.ts";
-import { button, CardFace, ChevronIcon, HistoryIcon, cn, LinkIcon, Logo, menuItem, moveMenuFocus, PlusIcon, popover, primaryButton, TickIcon, useCopyLink, usePopover } from "../ui.tsx";
+import { button, CardFace, ChevronIcon, HistoryIcon, cn, LinkIcon, ListIcon, Logo, menuItem, moveMenuFocus, PlusIcon, popover, primaryButton, TickIcon, useCopyLink, usePopover } from "../ui.tsx";
 import { YouMenu } from "../YouMenu.tsx";
 
-export function RoomHeader({ code, historyOpen, onToggleHistory }: { code: string; historyOpen: boolean; onToggleHistory: () => void }) {
+export function RoomHeader({ code, storiesOpen, onToggleStories }: { code: string; storiesOpen: boolean; onToggleStories: () => void }) {
   const room = useRoom((s) => s.room);
   const status = useRoom((s) => s.status);
   const account = useAccount();
@@ -20,12 +20,13 @@ export function RoomHeader({ code, historyOpen, onToggleHistory }: { code: strin
       {status === "reconnecting" && <span className="text-[13px] text-mut">Reconnecting</span>}
       <span className="flex-1" />
       {room && <KeepRoom room={room} />}
+      {room && <StoriesButton room={room} open={storiesOpen} onToggle={onToggleStories} />}
       {room && <DeckMenu room={room} />}
-      {room?.signedIn && (
-        <button type="button" aria-pressed={historyOpen} aria-label="History" onClick={onToggleHistory} className={cn(button, "max-sm:w-11 max-sm:px-0", historyOpen && pressed)}>
-          <HistoryIcon />
-          <span className="max-sm:sr-only">History</span>
-        </button>
+      {/* In a new tab, so you stay at the table. Phones reach it from the stories panel, to keep the header to one row. */}
+      {room && (
+        <a href={`/${code}/record`} target="_blank" rel="noopener" className={cn(button, "max-md:hidden")}>
+          <HistoryIcon />History
+        </a>
       )}
       {/* In a room, sign in lives under your name and behind Keep room; before joining it's a quiet option. */}
       {account.status === "signedOut" && !room && <button type="button" className={button} onClick={account.signIn}>Sign in</button>}
@@ -41,10 +42,11 @@ export function RoomHeader({ code, historyOpen, onToggleHistory }: { code: strin
 function RoomCode({ code }: { code: string }) {
   const { copied, copy } = useCopyLink();
   return (
-    <div className="relative flex-none">
-      <button type="button" className={cn(button, "gap-2.5 max-sm:px-2.5")} onClick={copy}>
+    // The code gives way first when a phone's header runs out of room.
+    <div className="relative min-w-0 shrink">
+      <button type="button" className={cn(button, "max-w-full gap-2.5 max-sm:gap-2 max-sm:px-2.5")} onClick={copy}>
         {/* Codes get read out on calls, so monospace: every character the same width and easy to tell apart. */}
-        <span className="max-w-[7rem] truncate font-mono text-[15px] font-semibold sm:max-w-[12rem]">{code}</span>
+        <span className="min-w-0 max-w-[7rem] truncate font-mono text-[15px] font-semibold sm:max-w-[12rem]">{code}</span>
         <span aria-hidden="true" className="h-4 w-px bg-line" />
         <span className="flex items-center gap-1.5">
           {/* Phones say "Copy" without the icon, to fit; desktops have room for both. */}
@@ -60,6 +62,19 @@ function RoomCode({ code }: { code: string }) {
         </span>
       )}
     </div>
+  );
+}
+
+/** Opens the story list. Shows how far through it the room is: "3/7" while the third of seven is up. */
+function StoriesButton({ room, open, onToggle }: { room: RoomView; open: boolean; onToggle: () => void }) {
+  const total = room.stories.length;
+  const at = room.stories.filter((s) => s.doneAt !== null).length + (room.story ? 1 : 0);
+  return (
+    <button type="button" aria-pressed={open} aria-label="Stories" onClick={onToggle} className={cn(button, "max-sm:w-11 max-sm:px-0", open && pressed)}>
+      <ListIcon />
+      <span className="max-sm:sr-only">Stories</span>
+      {total > 0 && <span className="font-semibold tabular-nums max-sm:hidden">{Math.min(at, total)}/{total}</span>}
+    </button>
   );
 }
 
@@ -122,7 +137,7 @@ function DeckMenu({ room }: { room: RoomView }) {
   return (
     <div ref={ref} className="relative">
       <button ref={trigger} type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className={cn(button, "max-sm:px-2.5", open && pressed)}>
-        <span className="max-w-[5.5rem] truncate sm:max-w-[10rem]">{room.deck.name}</span>
+        <span className="max-w-[4.5rem] truncate sm:max-w-[10rem]">{room.deck.name}</span>
         <ChevronIcon />
       </button>
       {open && pending && (

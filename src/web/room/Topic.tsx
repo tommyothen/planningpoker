@@ -9,10 +9,11 @@ let startNext: (() => void) | null = null;
 export const editNextTopic = () => startNext?.();
 
 /**
- * The shared topic. Sent when you leave the field or press Enter, not on every keystroke. Once the
- * cards are up an empty topic reads "Untitled round" rather than asking a question nobody answered.
+ * The shared topic. Hosts edit it in place: sent when you leave the field or press Enter, not on every
+ * keystroke. Everyone else just reads it. Once the cards are up an empty topic reads "Untitled round"
+ * rather than asking a question nobody answered.
  */
-export function Topic({ topic, revealed }: { topic: string; revealed: boolean }) {
+export function Topic({ topic, revealed, canEdit }: { topic: string; revealed: boolean; canEdit: boolean }) {
   const [draft, setDraft] = useState(topic);
   const editing = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -38,6 +39,16 @@ export function Topic({ topic, revealed }: { topic: string; revealed: boolean })
     if (next !== topic) setTopic(next);
     setDraft(next);
   };
+
+  if (!canEdit) {
+    return (
+      <div className="mx-auto flex min-h-11 w-full max-w-[680px] justify-center">
+        <h1 className={cn("pb-1.5 pt-1 text-center font-card text-[21px] font-semibold leading-tight tracking-tight text-balance md:text-[28px]", !topic && "font-medium text-mut")}>
+          {topic || (revealed ? "Untitled round" : "No topic yet")}
+        </h1>
+      </div>
+    );
+  }
 
   // Sized to its text where the browser can (`field-sizing`), so the pencil sits right beside the words and
   // a long ticket title wraps instead of running off a phone screen.

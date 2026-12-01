@@ -65,7 +65,26 @@ export interface PlayerView {
   card: string | null;
   /** Joined after this round's cards were revealed, so they weren't dealt in. */
   late: boolean;
+  /** Can change the topic and story list, and hand hosting to others. */
+  host: boolean;
 }
+
+/** Something to estimate, queued up by a host. */
+export interface Story {
+  id: string;
+  title: string;
+  /** What it was estimated at: set by Next story, and changeable by hosts afterwards. */
+  estimate: string | null;
+  /** When it was estimated; null while it's still to do. */
+  doneAt: number | null;
+}
+
+/** Limits on the story list, checked by the server. */
+export const STORY_LIMITS = { title: 200, count: 200, paste: 50 } as const;
+
+/** What can be thrown at someone across the table. */
+export const THROWS = ["🍅", "🎉", "👏", "☕", "🤔", "❤️"] as const;
+export type Throwable = (typeof THROWS)[number];
 
 export interface RoomView {
   code: string;
@@ -76,6 +95,10 @@ export interface RoomView {
   round: number;
   players: PlayerView[];
   owner: { id: string; name: string } | null;
+  /** The list, in order. Done stories stay in it, so the panel can show what's been estimated. */
+  stories: Story[];
+  /** The story being estimated right now, if the topic came from the list. */
+  story: string | null;
   /** Your own player id and card, so a reload shows what you picked. */
   you: string;
   mine: string | null;
@@ -83,19 +106,29 @@ export interface RoomView {
   signedIn: boolean;
 }
 
-/** One revealed round, as kept in the room's history. */
-export interface HistoryRound {
+/** One revealed round, as kept in the room's record. */
+export interface RecordRound {
   at: number;
   topic: string;
   deck: string;
   votes: { name: string; card: string }[];
+  /** The estimate saved to the story this round was for, if any. */
+  estimate: string | null;
+}
+
+/** Everything a room has revealed, newest first. Anyone with the link can read it. */
+export interface RoomRecord {
+  code: string;
+  owner: string | null;
+  rounds: RecordRound[];
 }
 
 export type ServerMessage =
   | { type: "state"; room: RoomView }
   /** Sent as soon as a socket connects, so the join screen can say who's at the table before you sit down. */
   | { type: "lobby"; names: string[]; topic: string }
-  | { type: "history"; rounds: HistoryRound[] }
+  /** Someone threw something at someone. Everyone in the room sees it fly. */
+  | { type: "throw"; from: string; to: string; emoji: Throwable }
   | { type: "error"; message: string };
 
 /** Close code for a socket the room refused (full, or a bad join). */

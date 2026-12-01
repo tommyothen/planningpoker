@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
-import { enterRoom, keepRoom, leaveRoom, loadHistory, useRoom } from "../store.ts";
+import { enterRoom, keepRoom, leaveRoom, useRoom } from "../store.ts";
 import type { RoomView } from "../../shared/protocol.ts";
 import { useAccount } from "../account.ts";
 import { cn, Link, TickIcon } from "../ui.tsx";
 import { RoomHeader } from "./Header.tsx";
 import { Hand } from "./Hand.tsx";
-import { HistoryPanel } from "./History.tsx";
 import { NamePrompt } from "./NamePrompt.tsx";
+import { amHost } from "./roles.ts";
+import { StoriesPanel } from "./Stories.tsx";
 import { Actions, CompactTable, Table } from "./Table.tsx";
+import { ThrowLayer } from "./Throws.tsx";
 import { Topic } from "./Topic.tsx";
 
 export function Room({ code }: { code: string }) {
@@ -24,20 +26,13 @@ export function Room({ code }: { code: string }) {
   const status = useRoom((s) => s.status);
   const error = useRoom((s) => s.error);
   const name = useRoom((s) => s.name);
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const showHistory = historyOpen && room?.signedIn === true;
+  const [storiesOpen, setStoriesOpen] = useState(false);
   // On a phone, an open round with others at the table puts your hand above the table.
   const handFirst = !!room && !room.revealed && room.players.filter((p) => !p.spectator).length > 1;
 
-  // Fetch history when the panel opens, and again after each reveal while it's open.
-  const revealed = room?.revealed;
-  useEffect(() => {
-    if (showHistory) loadHistory();
-  }, [showHistory, revealed]);
-
   return (
     <div className="flex min-h-dvh flex-col">
-      <RoomHeader code={code} historyOpen={showHistory} onToggleHistory={() => setHistoryOpen((open) => !open)} />
+      <RoomHeader code={code} storiesOpen={storiesOpen && !!room} onToggleStories={() => setStoriesOpen((open) => !open)} />
       {error && status !== "refused" && <p role="status" className="bg-sand px-4 py-2 text-center text-sm">{error}</p>}
       {!name ? (
         <NamePrompt code={code} />
@@ -51,7 +46,7 @@ export function Room({ code }: { code: string }) {
       ) : (
         <div className="flex flex-1 flex-col lg:flex-row">
           <main className="flex min-w-0 flex-1 flex-col gap-5 px-4 pt-5 md:gap-4 md:px-0 md:pt-3">
-            <Topic topic={room.topic} revealed={room.revealed} />
+            <Topic topic={room.topic} revealed={room.revealed} canEdit={amHost(room)} />
             <Table room={room} />
             <div className="max-md:order-3"><CompactTable room={room} /></div>
             {/*
@@ -71,7 +66,8 @@ export function Room({ code }: { code: string }) {
             </div>
             <div className="pb-[max(1.25rem,env(safe-area-inset-bottom))] max-md:order-5 md:hidden"><KeepPrompt room={room} /></div>
           </main>
-          {showHistory && <HistoryPanel code={code} onClose={() => setHistoryOpen(false)} />}
+          {storiesOpen && <StoriesPanel room={room} code={code} onClose={() => setStoriesOpen(false)} />}
+          <ThrowLayer />
         </div>
       )}
     </div>
@@ -89,12 +85,12 @@ function KeepPrompt({ room }: { room: RoomView }) {
     return <p className="flex items-center justify-center gap-1 text-sm font-medium text-felt"><TickIcon />Kept by {room.owner.name}</p>;
   }
   if (account.status === "signedIn" || room.signedIn) {
-    return <p className="text-center text-sm text-mut"><button type="button" onClick={keepRoom} className={link}>Keep this room</button> and its history</p>;
+    return <p className="text-center text-sm text-mut"><button type="button" onClick={keepRoom} className={link}>Keep this room</button> on your home page</p>;
   }
   if (account.status !== "signedOut") return null;
   return (
     <p className="text-center text-sm text-mut">
-      <button type="button" onClick={account.signIn} className={link}>Sign in</button> to keep this room and its history
+      <button type="button" onClick={account.signIn} className={link}>Sign in</button> to keep this room on your home page
     </p>
   );
 }

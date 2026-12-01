@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { BUILT_IN_DECKS } from "../src/shared/protocol.ts";
 import { applyAction, newRound, playerViews, syncSeat, type Round, type Seat } from "../src/worker/round.ts";
 
+const nobodyHosts = () => false;
+
 const seat = (id: string, extra: Partial<Seat> = {}): Seat => ({
   id, name: id, avatar: null, spectator: false, account: false, ...extra,
 });
@@ -61,12 +63,12 @@ describe("seats", () => {
   it("hides cards until the reveal and keeps voters who dropped off", () => {
     const voted = apply(apply(newRound(), alice, { type: "vote", card: "5" }), bob, { type: "vote", card: "8" });
     // Bob voted then left; Alice has two tabs open.
-    const hidden = playerViews(voted, [alice, alice]);
+    const hidden = playerViews(voted, [alice, alice], nobodyHosts);
     expect(hidden).toEqual([
       expect.objectContaining({ id: "alice", online: true, voted: true, card: null }),
       expect.objectContaining({ id: "bob", online: false, voted: true, card: null }),
     ]);
-    const shown = playerViews(apply(voted, alice, { type: "reveal" }), [alice]);
+    const shown = playerViews(apply(voted, alice, { type: "reveal" }), [alice], nobodyHosts);
     expect(shown.map((p) => p.card)).toEqual(["5", "8"]);
   });
 });
@@ -74,7 +76,7 @@ describe("seats", () => {
 describe("joining after a reveal", () => {
   it("marks late arrivals so they don't count as missed votes", () => {
     const revealed = { ...apply(apply(newRound(), alice, { type: "vote", card: "5" }), alice, { type: "reveal" }), dealt: ["alice", "bob"] };
-    const views = playerViews(revealed, [alice, bob, seat("cat")]);
+    const views = playerViews(revealed, [alice, bob, seat("cat")], nobodyHosts);
     expect(views.map((p) => [p.id, p.late])).toEqual([["alice", false], ["bob", false], ["cat", true]]);
     expect(apply(revealed, alice, { type: "reset" }).dealt).toEqual([]);
   });

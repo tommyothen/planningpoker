@@ -1,5 +1,5 @@
 import { type } from "arktype";
-import { DECK_LIMITS } from "./protocol.ts";
+import { DECK_LIMITS, STORY_LIMITS, THROWS } from "./protocol.ts";
 
 /**
  * Validators for everything a client sends. The Worker runs these; the web
@@ -13,7 +13,10 @@ const clean = (s: string) =>
 const cleanText = (max: number) => type("string").pipe(clean).to(type.string.atMostLength(max));
 
 export const displayName = cleanText(24).to(type.string.atLeastLength(1));
-const topic = cleanText(200);
+const topic = cleanText(STORY_LIMITS.title);
+const storyTitle = topic.to(type.string.atLeastLength(1));
+/** A player's or story's id. The server makes both, so anything longer is a mistake. */
+const ref = type("string <= 64");
 const card = cleanText(DECK_LIMITS.card).to(type.string.atLeastLength(1));
 
 export const deck = type({
@@ -40,7 +43,18 @@ export const clientMessage = type.or(
   { type: "'deck'", deck },
   /** Keep this room: a signed-in player becomes its owner. */
   { type: "'claim'" },
-  { type: "'history'" },
+  /** After a reveal: save the result to the story and deal the next one. Hosts only, like everything below but throwing and leaving. */
+  { type: "'next'" },
+  { type: "'stories-add'", titles: storyTitle.array().atLeastLength(1).atMostLength(STORY_LIMITS.paste) },
+  { type: "'story-edit'", id: ref, title: storyTitle },
+  { type: "'story-remove'", id: ref },
+  /** Moves a story to just before another, or to the end when `before` is null. */
+  { type: "'story-move'", id: ref, before: ref.or("null") },
+  { type: "'story-estimate'", id: ref, estimate: card.or("null") },
+  { type: "'host'", id: ref, on: "boolean" },
+  { type: "'throw'", to: ref, emoji: type.enumerated(...THROWS) },
+  /** Leaving on purpose, so hosting passes on now rather than after the grace period. */
+  { type: "'leave'" },
 );
 
 export const parseClientMessage = type("string.json.parse").to(clientMessage);

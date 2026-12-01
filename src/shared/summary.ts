@@ -57,3 +57,8 @@ function verdict(counts: Summary["counts"], votes: number): Verdict {
   const leaders = estimates.filter((c) => c.count === top).map((c) => c.card);
   return leaders.length === 1 && leaders[0] ? { kind: "most", card: leaders[0] } : { kind: "split", cards: leaders };
 }
+
+/** The one card a round settled on, which becomes a story's estimate. Null for a split or no estimates. */
+export function settledOn(verdict: Verdict): string | null {
+  return verdict.kind === "agreed" || verdict.kind === "most" || verdict.kind === "single" ? verdict.card : null;
+}
