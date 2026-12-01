@@ -15,6 +15,12 @@ const cleanText = (max: number) => type("string").pipe(clean).to(type.string.atM
 export const displayName = cleanText(24).to(type.string.atLeastLength(1));
 const topic = cleanText(STORY_LIMITS.title);
 const storyTitle = topic.to(type.string.atLeastLength(1));
+/** Markdown keeps its line breaks, so only control characters go, and Windows line endings. */
+const storyBody = type("string")
+  .pipe((s) => s.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim())
+  .to(type.string.atMostLength(STORY_LIMITS.body));
+const storyUrl = type.string.atMostLength(STORY_LIMITS.url).narrow((s, ctx) => /^https:\/\/[^\s]+$/.test(s) || ctx.mustBe("an https link"));
+const newStory = type({ title: storyTitle, "url?": storyUrl, "body?": storyBody });
 /** A player's or story's id. The server makes both, so anything longer is a mistake. */
 const ref = type("string <= 64");
 const card = cleanText(DECK_LIMITS.card).to(type.string.atLeastLength(1));
@@ -45,7 +51,7 @@ export const clientMessage = type.or(
   { type: "'claim'" },
   /** After a reveal: save the result to the story and deal the next one. Hosts only, like everything below but throwing and leaving. */
   { type: "'next'" },
-  { type: "'stories-add'", titles: storyTitle.array().atLeastLength(1).atMostLength(STORY_LIMITS.paste) },
+  { type: "'stories-add'", stories: newStory.array().atLeastLength(1).atMostLength(STORY_LIMITS.paste) },
   { type: "'story-edit'", id: ref, title: storyTitle },
   { type: "'story-remove'", id: ref },
   /** Moves a story to just before another, or to the end when `before` is null. */

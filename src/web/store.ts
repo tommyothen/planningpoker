@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { ClientMessage } from "../shared/messages.ts";
-import { CLOSE_REFUSED, type Deck, type RoomView, type ServerMessage, type Throwable } from "../shared/protocol.ts";
+import { CLOSE_REFUSED, STORY_LIMITS, type Deck, type RoomView, type ServerMessage, type Throwable } from "../shared/protocol.ts";
 import { saveName, saveSpectator, savedName, savedSpectator, secret } from "./identity.ts";
 
 export type Status = "idle" | "connecting" | "open" | "reconnecting" | "refused";
@@ -183,7 +183,12 @@ export const keepRoom = () => send({ type: "claim" });
 // Hosts only: the server refuses these from anyone else.
 /** After a reveal: saves the result to the story and deals the next one. */
 export const next = () => send({ type: "next" });
-export const addStories = (titles: string[]) => send({ type: "stories-add", titles });
+export type NewStory = Extract<ClientMessage, { type: "stories-add" }>["stories"][number];
+
+/** Adds stories to the end of the list, in batches the server accepts. */
+export function addStories(stories: NewStory[]): void {
+  for (let i = 0; i < stories.length; i += STORY_LIMITS.paste) send({ type: "stories-add", stories: stories.slice(i, i + STORY_LIMITS.paste) });
+}
 export const editStory = (id: string, title: string) => send({ type: "story-edit", id, title });
 export const removeStory = (id: string) => send({ type: "story-remove", id });
 /** Puts a story just before another, or last when `before` is null. */

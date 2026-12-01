@@ -5,7 +5,7 @@ import { applyStoryAction, type StoryAction, type Table } from "../src/worker/st
 
 let ids = 0;
 const newId = () => `s${++ids}`;
-const story = (id: string, title = id): Story => ({ id, title, estimate: null, doneAt: null });
+const story = (id: string, title = id): Story => ({ id, title, url: null, estimate: null, doneAt: null });
 
 /** Applies an action that must change the table. */
 function apply(table: Table, action: StoryAction, now = 0): Table {
@@ -22,13 +22,14 @@ const revealedWith = (round: Round, cards: string[]): Round => ({
 
 describe("adding stories", () => {
   it("deals the first one straight away when nothing's on the table", () => {
-    const table = apply({ round: newRound(), stories: [] }, { type: "stories-add", titles: ["PROJ-1 Login", "PROJ-2 Logout"] });
-    expect(table.stories.map((s) => s.title)).toEqual(["PROJ-1 Login", "PROJ-2 Logout"]);
+    const added = [{ title: "PROJ-1 Login", url: "https://gitlab.example.com/t/a/-/work_items/1" }, { title: "PROJ-2 Logout" }];
+    const table = apply({ round: newRound(), stories: [] }, { type: "stories-add", stories: added });
+    expect(table.stories.map((s) => [s.title, s.url])).toEqual([["PROJ-1 Login", "https://gitlab.example.com/t/a/-/work_items/1"], ["PROJ-2 Logout", null]]);
     expect(table.round).toMatchObject({ story: table.stories[0]?.id, topic: "PROJ-1 Login" });
   });
 
   it("leaves a typed-in topic alone", () => {
-    const table = apply({ round: { ...newRound(), topic: "Warm-up" }, stories: [] }, { type: "stories-add", titles: ["PROJ-1"] });
+    const table = apply({ round: { ...newRound(), topic: "Warm-up" }, stories: [] }, { type: "stories-add", stories: [{ title: "PROJ-1" }] });
     expect(table.round).toMatchObject({ story: null, topic: "Warm-up" });
   });
 });

@@ -5,7 +5,10 @@ import { cn, CrownIcon, menuItem, moveMenuFocus, popover, usePopover } from "../
 import { amHost } from "./roles.ts";
 
 /** Read out by screen readers, since the emoji alone are announced inconsistently. */
-const NAMES: Record<Throwable, string> = { "🍅": "a tomato", "🎉": "confetti", "👏": "applause", "☕": "a coffee", "🤔": "a thinking face", "❤️": "a heart" };
+const NAMES: Record<Throwable, string> = {
+  "🍅": "a tomato", "🎉": "confetti", "👏": "applause", "☕️": "a coffee", "🤔": "a thinking face", "❤️": "a heart",
+  "🫃": "a pregnant man", "😴": "a sleeping face", "🐌": "a snail", "🔥": "fire", "😂": "a laughing face", "🚀": "a rocket",
+};
 
 /**
  * Someone's seat, pressable: throw something at them, and if you host, choose whether they host
@@ -44,11 +47,11 @@ export function SeatMenu({ player, room, above, className, children }: {
           )}
         >
           <p className="px-2.5 pt-1 text-[13px] text-mut">Throw at {first}</p>
-          <div className="flex justify-between p-1">
+          <div className="grid grid-cols-6 gap-0.5 p-1">
             {THROWS.map((emoji) => (
               <button
                 key={emoji} type="button" role="menuitem" aria-label={`Throw ${NAMES[emoji]} at ${first}`} onClick={() => throwAt(player.id, emoji)}
-                className="flex size-11 items-center justify-center rounded-lg text-[26px] leading-none transition-transform hover:scale-110 hover:bg-sand active:scale-95"
+                className="flex size-11 items-center justify-center rounded-lg font-emoji text-[26px] leading-none transition-transform hover:scale-110 hover:bg-sand active:scale-95"
               >
                 {emoji}
               </button>
@@ -104,7 +107,7 @@ function fly(from: string, to: string, emoji: Throwable): void {
   const el = document.createElement("span");
   el.textContent = emoji;
   el.setAttribute("aria-hidden", "true");
-  Object.assign(el.style, { position: "fixed", left: "0", top: "0", fontSize: `${size}px`, lineHeight: "1", pointerEvents: "none", zIndex: "60" });
+  Object.assign(el.style, { position: "fixed", left: "0", top: "0", fontFamily: "var(--font-emoji)", fontSize: `${size}px`, lineHeight: "1", pointerEvents: "none", zIndex: "60" });
   document.body.append(el);
   const place = (x: number, y: number, turn: number) => `translate(${x}px, ${y}px) rotate(${turn}deg)`;
 

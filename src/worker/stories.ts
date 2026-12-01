@@ -40,9 +40,10 @@ export function applyStoryAction(table: Table, action: StoryAction, now: number,
       };
     }
     case "stories-add": {
+      // Bodies aren't kept in the list: the room stores them by id (see room.ts), in the same order as these.
       const space = STORY_LIMITS.count - stories.length;
       if (space <= 0) return null;
-      const added = action.titles.slice(0, space).map((title): Story => ({ id: newId(), title, estimate: null, doneAt: null }));
+      const added = action.stories.slice(0, space).map(({ title, url }): Story => ({ id: newId(), title, url: url ?? null, estimate: null, doneAt: null }));
       const [first] = added;
       // With nothing on the table yet, the first new story is dealt straight away.
       const idle = !round.story && !round.topic && !round.revealed && Object.keys(round.votes).length === 0;

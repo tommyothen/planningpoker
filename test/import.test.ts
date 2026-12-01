@@ -15,12 +15,13 @@ As a visitor, I want to pick a day, so I can ""book"" it.
 ].join("\n");
 
 describe("readTable", () => {
-  it("reads GitLab's export: #IID and title, its milestone, and leaves closed issues out", () => {
+  it("reads GitLab's export: #IID and title, milestone, link and description, leaving closed issues out", () => {
+    const issue = (n: number) => `https://gitlab.example.com/team/app/-/work_items/${n}`;
     expect(readTable(gitlab)).toEqual({
       stories: [
-        { title: "#3 Book a visit", sprint: "Sprint 1" },
-        { title: "#8 Tag posts, then publish", sprint: "Sprint 2" },
-        { title: "#11 Someday idea", sprint: null },
+        { title: "#3 Book a visit", sprint: "Sprint 1", url: issue(3), body: '### Story\n\nAs a visitor, I want to pick a day, so I can "book" it.\n\n- [ ] Days, times and prices show' },
+        { title: "#8 Tag posts, then publish", sprint: "Sprint 2", url: issue(8) },
+        { title: "#11 Someday idea", sprint: null, url: issue(11) },
       ],
       skipped: 1,
     });

@@ -9,6 +9,8 @@
   --font-card: "Fraunces Variable", Georgia, serif;
   /* Room codes: read out on calls, so every character the same width and easy to tell apart. */
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  /* Thrown emoji, named so a black-and-white symbol font never gets picked first. */
+  --font-emoji: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif;
 
   --color-bg: #f6f3ee;
   --color-ink: #1d1b18;

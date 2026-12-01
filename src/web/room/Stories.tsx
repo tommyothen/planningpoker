@@ -3,8 +3,9 @@ import { STORY_LIMITS, type RoomView, type Story } from "../../shared/protocol.t
 import { splitKey } from "../format.ts";
 import { addStories, editStory, estimateStory, moveStory, removeStory } from "../store.ts";
 import { button, CardFace, CloseIcon, cn, GripIcon, iconButton, LockIcon, PencilIcon, PlusIcon, primaryButton, RemoveButton } from "../ui.tsx";
-import { readRows, readTable, type Imported } from "./importStories.ts";
+import { readRows, readTable, type Imported, type ImportedStory } from "./importStories.ts";
 import { amHost, hostNames } from "./roles.ts";
+import { StoryText } from "./StoryText.tsx";
 
 /**
  * The room's story list: what's being estimated now, what's up next, and what's done with its
@@ -44,7 +45,15 @@ export function StoriesPanel({ room, code, onClose }: { room: RoomView; code: st
           )}
           {current && (
             <Section title="Now">
-              <Row story={current} host={host} now={room.revealed ? "Revealed" : "Voting"} />
+              {/* The story on the table opens out here, since the panel covers where it sits otherwise. */}
+              <div className="rounded-lg border border-felt/40 bg-paper shadow-[inset_3px_0_0_var(--color-felt)]">
+                <Row story={current} host={host} now={room.revealed ? "Revealed" : "Voting"} />
+                {(room.storyBody || current.url) && (
+                  <div className="px-4 pb-3.5 pt-1">
+                    <StoryText body={room.storyBody} url={current.url} />
+                  </div>
+                )}
+              </div>
             </Section>
           )}
           {upNext.length > 0 && (
@@ -114,7 +123,7 @@ function Row({ story, host, now, grip, dragging = false, dropBefore = false }: {
       data-story={story.id}
       className={cn(
         "group relative flex min-h-11 items-center gap-2.5 rounded-lg py-1.5 pl-1 pr-1.5",
-        now ? "border border-felt/40 bg-paper pl-3 shadow-[inset_3px_0_0_var(--color-felt)]" : "hover:bg-[#e4ddd0]",
+        now ? "pl-3" : "hover:bg-[#e4ddd0]",
         dragging && "opacity-40",
         // Where a dragged story will land.
         dropBefore && "before:absolute before:inset-x-0 before:-top-px before:h-0.5 before:rounded-full before:bg-felt",
@@ -267,11 +276,8 @@ function DoneRow({ story, host, deck }: { story: Story; host: boolean; deck: rea
 /** Strips list bullets and numbering from a pasted line: "- PROJ-1 Login" and "2) PROJ-2 Logout" both work. */
 const tidy = (line: string) => line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "").replace(/\s+/g, " ").trim();
 
-/** Sends titles in batches the server accepts. */
-function add(titles: string[]): void {
-  const clean = titles.filter(Boolean).map((t) => t.slice(0, STORY_LIMITS.title));
-  for (let i = 0; i < clean.length; i += STORY_LIMITS.paste) addStories(clean.slice(i, i + STORY_LIMITS.paste));
-}
+/** Adds typed or pasted titles, trimmed to fit. */
+const add = (titles: string[]) => addStories(titles.filter(Boolean).map((title) => ({ title: title.slice(0, STORY_LIMITS.title) })));
 
 /**
  * Adds a story on Enter. Pasting several lines adds one story per line, and spreadsheet rows keep
@@ -295,8 +301,9 @@ function AddStory({ space }: { space: number }) {
     return (
       <ImportPreview
         found={found} space={space} onCancel={() => setFound(null)}
-        onAdd={(titles) => {
-          add(titles);
+        onAdd={(stories) => {
+          // The sprint was only for choosing; the rest goes to the room.
+          addStories(stories.map(({ sprint: _, ...story }) => story));
           setFound(null);
         }}
       />
@@ -354,7 +361,7 @@ const sprintValue = (sprint: string | null) => (sprint === null ? NO_SPRINT : `=
 
 /** What an import found, checked before it's added: which sprint to take, and the stories that brings. */
 function ImportPreview({ found, space, onAdd, onCancel }: {
-  found: Imported & { from: string }; space: number; onAdd: (titles: string[]) => void; onCancel: () => void;
+  found: Imported & { from: string }; space: number; onAdd: (stories: ImportedStory[]) => void; onCancel: () => void;
 }) {
   const [sprint, setSprint] = useState(EVERY_SPRINT);
   const sprints = [...new Set(found.stories.map((s) => s.sprint))];
@@ -387,7 +394,7 @@ function ImportPreview({ found, space, onAdd, onCancel }: {
       {chosen.length > space && <p className="text-[13px] text-mut">Only the first {space} fit, as a room holds {STORY_LIMITS.count} stories.</p>}
       <div className="flex justify-end gap-2">
         <button type="button" className={button} onClick={onCancel}>Cancel</button>
-        <button type="button" className={primaryButton} disabled={adding.length === 0} onClick={() => onAdd(adding.map((s) => s.title))}>
+        <button type="button" className={primaryButton} disabled={adding.length === 0} onClick={() => onAdd(adding)}>
           Add {adding.length} {adding.length === 1 ? "story" : "stories"}
         </button>
       </div>

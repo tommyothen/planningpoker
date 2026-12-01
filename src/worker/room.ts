@@ -10,8 +10,8 @@ import { applyStoryAction, type StoryAction, type Table } from "./stories.ts";
 
 /** Sockets per room, spectators included. Stops one room soaking up connections. */
 const MAX_SOCKETS = 100;
-/** Largest frame we parse. A pasted list of stories is the biggest message. */
-const MAX_FRAME_CHARS = 16 * 1024;
+/** Largest frame we parse. Imported stories with their descriptions are the biggest message. */
+const MAX_FRAME_CHARS = 256 * 1024;
 /** How long an empty room waits before clearing a half-finished round. Its stories and record stay for good. */
 const EMPTY_ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 /** Revealed rounds kept per room: years of planning for a busy team, and a ceiling for anyone spamming reveals. */
@@ -40,7 +40,8 @@ interface Bucket {
  * messages. Rooms are never deleted, so a room's link and record work for good.
  *
  * Storage: the synchronous KV API for `round`, `stories`, `hosts`, `present`,
- * `owner`, `code` and `emptySince`, and a SQL table for the record. KV reads and
+ * `owner`, `code`, `emptySince` and each story's description under `body:<id>`
+ * (kept out of the list, so it stays small), and a SQL table for the record. KV reads and
  * writes are synchronous, so a handler's read-modify-write can't interleave with
  * another message.
  */
@@ -240,6 +241,14 @@ export class PokerRoom extends DurableObject<Env> {
     if (!after) return;
     if (after.round !== before.round) this.#saveRound(after.round);
     if (after.stories !== before.stories) this.ctx.storage.kv.put("stories", after.stories);
+    if (action.type === "stories-add") {
+      // New stories are appended in the order they were sent, so each lines up with its body.
+      after.stories.slice(before.stories.length).forEach((story, i) => {
+        const body = action.stories[i]?.body;
+        if (body) this.ctx.storage.kv.put(`body:${story.id}`, body);
+      });
+    }
+    if (action.type === "story-remove") this.ctx.storage.kv.delete(`body:${action.id}`);
     // The record shows each story's estimate against the last round played for it.
     const estimated = action.type === "next" ? before.round.story : action.type === "story-estimate" ? action.id : null;
     if (estimated) this.#saveEstimate(estimated, after.stories);
@@ -327,7 +336,8 @@ export class PokerRoom extends DurableObject<Env> {
   }
 
   #stories(): Story[] {
-    return this.ctx.storage.kv.get<Story[]>("stories") ?? [];
+    // Stories saved before links existed have none.
+    return (this.ctx.storage.kv.get<Story[]>("stories") ?? []).map((s) => ({ ...s, url: s.url ?? null }));
   }
 
   #hosts(): string[] {
@@ -427,6 +437,7 @@ export class PokerRoom extends DurableObject<Env> {
       owner,
       stories: this.#stories(),
       story: round.story,
+      storyBody: round.story ? this.ctx.storage.kv.get<string>(`body:${round.story}`) ?? null : null,
     };
     for (const { ws, seat } of joined) {
       const room = { ...shared, you: seat.id, mine: round.votes[seat.id]?.card ?? null, signedIn: seat.account };

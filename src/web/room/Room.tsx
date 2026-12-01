@@ -8,6 +8,7 @@ import { Hand } from "./Hand.tsx";
 import { NamePrompt } from "./NamePrompt.tsx";
 import { amHost } from "./roles.ts";
 import { StoriesPanel } from "./Stories.tsx";
+import { FoldedStoryText, StoryText } from "./StoryText.tsx";
 import { Actions, CompactTable, Table } from "./Table.tsx";
 import { ThrowLayer } from "./Throws.tsx";
 import { Topic } from "./Topic.tsx";
@@ -27,6 +28,9 @@ export function Room({ code }: { code: string }) {
   const error = useRoom((s) => s.error);
   const name = useRoom((s) => s.name);
   const [storiesOpen, setStoriesOpen] = useState(false);
+  // The story on the table, when it has anything to read or a link to follow.
+  const current = room?.stories.find((s) => s.id === room.story);
+  const story = current && (room?.storyBody || current.url) ? current : null;
   // On a phone, an open round with others at the table puts your hand above the table.
   const handFirst = !!room && !room.revealed && room.players.filter((p) => !p.spectator).length > 1;
 
@@ -47,7 +51,24 @@ export function Room({ code }: { code: string }) {
         <div className="flex flex-1 flex-col lg:flex-row">
           <main className="flex min-w-0 flex-1 flex-col gap-5 px-4 pt-5 md:gap-4 md:px-0 md:pt-3">
             <Topic topic={room.topic} revealed={room.revealed} canEdit={amHost(room)} />
-            <Table room={room} />
+            {/*
+              The story's description and link: folded under the topic up to large screens, then beside the
+              table. While the stories panel is open beside the room, it shows the story there instead.
+            */}
+            {story && (
+              <div className={cn("mx-auto w-full max-w-[680px] xl:hidden", storiesOpen && "lg:hidden")}>
+                <FoldedStoryText key={room.story} body={room.storyBody} url={story.url} />
+              </div>
+            )}
+            <div className="flex items-start justify-center gap-8">
+              {story && !storiesOpen && (
+                // Stops short of the hand pinned along the bottom; a long story scrolls inside.
+                <aside aria-label="Story" className="ml-7 mt-4 hidden max-h-[max(16rem,calc(100dvh-380px))] w-[340px] flex-none overflow-y-auto rounded-2xl border border-line bg-paper px-5 py-4 xl:block">
+                  <StoryText body={room.storyBody} url={story.url} linkFirst />
+                </aside>
+              )}
+              <div className="min-w-0 flex-1 max-md:hidden"><Table room={room} /></div>
+            </div>
             <div className="max-md:order-3"><CompactTable room={room} /></div>
             {/*
               Straight after the table: the invite while you're alone, or what to do after a reveal, and your hand.

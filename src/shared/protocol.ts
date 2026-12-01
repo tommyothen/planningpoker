@@ -73,17 +73,19 @@ export interface PlayerView {
 export interface Story {
   id: string;
   title: string;
+  /** Where the story lives, like its GitLab issue. Only imported stories have one. */
+  url: string | null;
   /** What it was estimated at: set by Next story, and changeable by hosts afterwards. */
   estimate: string | null;
   /** When it was estimated; null while it's still to do. */
   doneAt: number | null;
 }
 
-/** Limits on the story list, checked by the server. */
-export const STORY_LIMITS = { title: 200, count: 200, paste: 50 } as const;
+/** Limits on the story list, checked by the server. A body is the story's description, as Markdown. */
+export const STORY_LIMITS = { title: 200, count: 200, paste: 50, body: 4000, url: 500 } as const;
 
 /** What can be thrown at someone across the table. */
-export const THROWS = ["🍅", "🎉", "👏", "☕", "🤔", "❤️"] as const;
+export const THROWS = ["🍅", "🎉", "👏", "☕️", "🤔", "❤️", "🫃", "😴", "🐌", "🔥", "😂", "🚀"] as const;
 export type Throwable = (typeof THROWS)[number];
 
 export interface RoomView {
@@ -99,6 +101,8 @@ export interface RoomView {
   stories: Story[];
   /** The story being estimated right now, if the topic came from the list. */
   story: string | null;
+  /** That story's description. Only the one on the table is sent, so a long list stays light. */
+  storyBody: string | null;
   /** Your own player id and card, so a reload shows what you picked. */
   you: string;
   mine: string | null;

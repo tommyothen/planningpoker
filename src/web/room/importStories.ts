@@ -1,3 +1,5 @@
+import { STORY_LIMITS } from "../../shared/protocol.ts";
+
 /**
  * Reading stories out of GitLab's issue export (CSV) or rows copied from a spreadsheet.
  * Pure, so it's tested without a browser.
@@ -6,6 +8,10 @@
 export interface ImportedStory {
   /** The title as it goes on the list, led by the issue's key: "#3 Calendar page view days." */
   title: string;
+  /** The issue's page, so the table can link to it. */
+  url?: string;
+  /** The issue's description, in Markdown. */
+  body?: string;
   /** The milestone it's in, which teams use for sprints, so a host can import just the one they're planning. */
   sprint: string | null;
 }
@@ -57,9 +63,9 @@ const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 
 /**
  * Stories from GitLab's issue export: its Title, led by the IID people say ("#3"; the export's ID
- * is a global number nobody uses), and its Milestone. Closed issues are left out. Also reads any
- * table with a Title heading, like spreadsheet rows copied with their headings. Null when there's
- * no Title column, so the text can be read another way.
+ * is a global number nobody uses), its Milestone, URL and Description. Closed issues are left out.
+ * Also reads any table with a Title heading, like spreadsheet rows copied with their headings. Null
+ * when there's no Title column, so the text can be read another way.
  */
 export function readTable(text: string): Imported | null {
   const firstLine = text.slice(0, text.search(/\r?\n|$/));
@@ -70,6 +76,8 @@ export function readTable(text: string): Imported | null {
   const iid = column("iid");
   const state = column("state");
   const milestone = column("milestone");
+  const url = column("url");
+  const description = column("description");
 
   let skipped = 0;
   const stories = body.flatMap((row): ImportedStory[] => {
@@ -80,7 +88,14 @@ export function readTable(text: string): Imported | null {
     const name = oneLine(row[title] ?? "");
     if (!name) return [];
     const number = row[iid]?.trim();
-    return [{ title: number ? `#${number} ${name}` : name, sprint: oneLine(row[milestone] ?? "") || null }];
+    const link = row[url]?.trim() ?? "";
+    const body = row[description]?.trim().slice(0, STORY_LIMITS.body) ?? "";
+    return [{
+      title: (number ? `#${number} ${name}` : name).slice(0, STORY_LIMITS.title),
+      sprint: oneLine(row[milestone] ?? "") || null,
+      ...(/^https:\/\/\S+$/.test(link) && link.length <= STORY_LIMITS.url && { url: link }),
+      ...(body && { body }),
+    }];
   });
   return { stories, skipped };
 }
