@@ -3,7 +3,7 @@ import type { PlayerView, RoomView } from "../../shared/protocol.ts";
 import { numeric, settledOn, summarise, type Summary } from "../../shared/summary.ts";
 import { formatAverage } from "../format.ts";
 import { next, reset, reveal } from "../store.ts";
-import { Avatar, CardFace, cn, CrownIcon, EyeIcon, LinkIcon, primaryButton, TickIcon, useCopyLink } from "../ui.tsx";
+import { Avatar, CardFace, cn, CrownIcon, ExternalIcon, EyeIcon, LinkIcon, primaryButton, TickIcon, useCopyLink } from "../ui.tsx";
 import { amHost, hostNames } from "./roles.ts";
 import { SeatMenu } from "./Throws.tsx";
 import { editNextTopic } from "./Topic.tsx";
@@ -549,12 +549,38 @@ function moveOn(room: RoomView, summary: Summary) {
     host: amHost(room),
     label: upcoming ? "Next story" : "Next topic",
     caption,
+    /** The story's issue, for putting the estimate in as its weight. */
+    issue: current?.url ? { url: current.url, value } : null,
     // With no story to deal, the next topic gets typed in, so the cursor goes there.
     go: () => {
       next();
       if (!upcoming) editNextTopic();
     },
   };
+}
+
+/**
+ * Opens the story's GitLab issue after a reveal. GitLab sets an issue's weight from a "/weight 5"
+ * comment, so that's copied on the way: paste it into a comment and send. Weights are whole numbers,
+ * so "½", "?" or a split just open the issue.
+ */
+function WeightLink({ url, value, onFelt = false }: { url: string; value: string | null; onFelt?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const weight = value !== null && /^\d+$/.test(value) ? value : null;
+  return (
+    <div className={cn("flex flex-col items-center gap-0.5 text-center text-[13px]", onFelt ? "text-white/90" : "text-mut")}>
+      <a
+        href={url} target="_blank" rel="noopener noreferrer"
+        onClick={() => {
+          if (weight) void navigator.clipboard.writeText(`/weight ${weight}`).then(() => setCopied(true));
+        }}
+        className={cn("flex items-center gap-1.5 text-sm font-medium underline underline-offset-[3px]", onFelt ? "text-white decoration-white/60" : "text-link decoration-link/50 hover:decoration-link")}
+      >
+        <ExternalIcon />{weight ? `Set weight ${weight} in GitLab` : "Open in GitLab"}
+      </a>
+      {weight && <span role="status">{copied ? `Copied /weight ${weight}. Paste it as a comment.` : `Copies /weight ${weight} to paste as a comment`}</span>}
+    </div>
+  );
 }
 
 /**
@@ -570,6 +596,7 @@ function FeltActions({ counts, room }: { counts: Tally; room: RoomView }) {
         {step.host && <button type="button" onClick={step.go} className={feltFilled}>{step.label}</button>}
         {step.host && <button type="button" onClick={reset} className={cn(feltGhost, "w-full")}>Re-vote</button>}
         {step.caption && <p className="text-center text-[13px] text-white/90">{step.caption}</p>}
+        {step.host && step.issue && <WeightLink {...step.issue} onFelt />}
       </div>
     );
   }
@@ -605,6 +632,7 @@ export function Actions({ room }: { room: RoomView }) {
           </div>
         )}
         {step.caption && <p className="text-center text-[13px] text-mut">{step.caption}</p>}
+        {step.host && step.issue && <WeightLink {...step.issue} />}
       </div>
     );
   }

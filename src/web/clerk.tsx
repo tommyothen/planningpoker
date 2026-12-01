@@ -1,6 +1,6 @@
 import { ClerkProvider, useAuth, useClerk, useUser } from "@clerk/react";
 import { useEffect } from "react";
-import { useAccount } from "./account.ts";
+import { CLERK_RELOAD_KEY, useAccount } from "./account.ts";
 import { useTheme, type Theme } from "./theme.ts";
 import { setTokenSource } from "./store.ts";
 
@@ -16,6 +16,8 @@ function Sync() {
 
   useEffect(() => {
     if (!isLoaded) return;
+    // Loaded fine, so a later failure (after the next deploy) can reload again.
+    sessionStorage.removeItem(CLERK_RELOAD_KEY);
     useAccount.setState({
       status: isSignedIn ? "signedIn" : "signedOut",
       user: isSignedIn && user

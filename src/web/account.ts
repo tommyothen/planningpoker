@@ -18,6 +18,9 @@ interface AccountState {
   manage: () => void;
 }
 
+/** Set while the page reloads after Clerk failed to load (see main.tsx), so a second failure can't loop. */
+export const CLERK_RELOAD_KEY = "reloaded-for-clerk";
+
 export const useAccount = create<AccountState>(() => ({
   status: import.meta.env.VITE_CLERK_PUBLISHABLE_KEY ? "loading" : "off",
   user: null,

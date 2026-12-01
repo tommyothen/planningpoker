@@ -1,7 +1,7 @@
-import { lazy, StrictMode, Suspense, useEffect } from "react";
+import { Component, lazy, StrictMode, Suspense, useEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { parseRoomCode } from "../shared/protocol.ts";
-import { useAccount } from "./account.ts";
+import { CLERK_RELOAD_KEY, useAccount } from "./account.ts";
 import { clearDecks, loadDecks } from "./decks.ts";
 import { Home } from "./Home.tsx";
 import { RecordPage } from "./Record.tsx";
@@ -46,6 +46,30 @@ function Page() {
   );
 }
 
+/**
+ * Clerk loads on its own, so if its script can't (a tab left open across a deploy, a blocked request)
+ * only accounts go. The first failure reloads once, which picks up the new version; after that the
+ * app carries on with everyone as a guest instead of going blank.
+ */
+class ClerkBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch(error: unknown) {
+    console.error("Accounts failed to load", error);
+    if (!sessionStorage.getItem(CLERK_RELOAD_KEY)) {
+      sessionStorage.setItem(CLERK_RELOAD_KEY, "1");
+      location.reload();
+      return;
+    }
+    useAccount.setState({ status: "off" });
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 function Root() {
   const signedIn = useAccount((s) => s.status === "signedIn");
   useEffect(() => {
@@ -57,9 +81,11 @@ function Root() {
     <>
       <Page />
       {publishableKey && (
-        <Suspense fallback={null}>
-          <ClerkLayer publishableKey={publishableKey} />
-        </Suspense>
+        <ClerkBoundary>
+          <Suspense fallback={null}>
+            <ClerkLayer publishableKey={publishableKey} />
+          </Suspense>
+        </ClerkBoundary>
       )}
     </>
   );
