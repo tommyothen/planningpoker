@@ -8,3 +8,4 @@ dist
 mocks
 test-results
 playwright-report
+/shots/

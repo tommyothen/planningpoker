@@ -15,6 +15,10 @@ pnpm test:e2e   # two browsers play a round, desktop and phone sizes
 
 On Zeus, run Playwright with `PLAYWRIGHT_BROWSERS_PATH=/etc/playwright-browsers PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true` (it stays pinned to 1.59.1).
 
+For guest screenshots, use `pnpm shots home` or `pnpm shots table`. Add `--project=phone` or `--project=desktop` to capture just one size. Run `pnpm shots:all` for both scenes at both sizes. Each capture replaces only its own PNG in `shots/`. The table opens a fresh local room each time.
+
+For repeated edits, keep `pnpm dev --port 5199 --strictPort` running in this checkout. Playwright reuses it or starts a temporary server if the port is free.
+
 Without keys the app is guest-only. For accounts locally, copy `.env.example` to `.env.local` and `.dev.vars.example` to `.dev.vars`, filled in from a Clerk development instance.
 
 ## Layout
