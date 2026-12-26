@@ -16,6 +16,8 @@
     "verify": "pnpm typecheck && pnpm test && pnpm build",
     "db:migrate": "wrangler d1 migrations apply planningpoker --remote",
     "release": "pnpm verify && wrangler deploy",
+    "shots": "playwright test --config e2e/shots.config.ts --grep",
+    "shots:all": "playwright test --config e2e/shots.config.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
